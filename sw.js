@@ -1,0 +1,66 @@
+const CACHE_NAME = 'go-trainer-pwa-v19';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './modern_joseki.sgf',
+  './tesuji.sgf',
+  './tsumego.sgf',
+  './nirensei_kifu.sgf',
+  './sounds/0.mp3',
+  './sounds/1.mp3',
+  './sounds/2.mp3',
+  './sounds/3.mp3',
+  './sounds/4.mp3',
+  './sounds/capture0.mp3',
+  './sounds/capture1.mp3',
+  './sounds/capture2.mp3',
+  './sounds/capture3.mp3',
+  './sounds/capture4.mp3',
+  './icon-192.png',
+  './icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  const isNav = event.request.mode === 'navigate' || event.request.url.endsWith('/index.html') || event.request.url.endsWith('/');
+  if (isNav) {
+    // Network-first for HTML so online updates apply immediately, with offline cache fallback
+    event.respondWith(
+      fetch(event.request).then((res) => {
+        if (res && res.status === 200) {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return res;
+      }).catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).then((res) => {
+        if (!res || res.status !== 200 || res.type !== 'basic') return res;
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return res;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});

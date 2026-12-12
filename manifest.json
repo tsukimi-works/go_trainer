@@ -1,0 +1,25 @@
+{
+  "name": "囲碁 定石・手筋トレーナー",
+  "short_name": "囲碁トレーナー",
+  "description": "オフラインで動作する囲碁の定石・手筋学習アプリ（SGF対応・間隔反復学習）",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#121316",
+  "theme_color": "#1a1c22",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

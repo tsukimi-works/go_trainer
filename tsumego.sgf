@@ -1,0 +1,35 @@
+(;GM[1]FF[4]SZ[19]GN[死活1：黒先活き（碁経衆妙・活の部 第2問）]PL[B]AB[cb][bc][bd][cd]AW[cc][dc][fc][dd][be][ce]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ab];W[ba];B[ad]C[正解！死活完了（出典：碁経衆妙 活の部 第2問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活2：黒先活き（碁経衆妙・活の部 第3問）]PL[B]AB[ga][bb][cb][eb][fb][bc][dc]AW[fa][gb][ib][cc][ec][fc][gc][bd][cd][de][cf]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ac];W[da];B[db]C[正解！死活完了（出典：碁経衆妙 活の部 第3問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活3：黒先活き（碁経衆妙・活の部 第5問）]PL[B]AB[fa][db][eb][bc][cc][dc][bd]AW[ea][fb][gb][ec][ad][cd][dd][ed][be][cf]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[bb];W[ca];B[ba]C[正解！死活完了（出典：碁経衆妙 活の部 第5問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活4：黒先活き（碁経衆妙・活の部 第7問）]PL[B]AB[bb][fb][cc][ec][fc][gc][cd][dd][de][fe][df][ef][bg][cg]AW[ba][fa][cb][db][eb][gb][ib][bc][dc][hc][hd][bf][cf][gf][dg][fg][ch][dh]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ad];W[ae];B[be];W[ag];B[ab]C[正解！死活完了（出典：碁経衆妙 活の部 第7問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活5：黒先活き（碁経衆妙・活の部 第8問）]PL[B]AB[cb][bc][cc][cd]AW[ec][gc][bd][dd][be][ce][ee]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[eb];W[fb];B[ea]C[正解！死活完了（出典：碁経衆妙 活の部 第8問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活6：黒先活き（碁経衆妙・活の部 第10問）]PL[B]AB[ea][cb][db][cc][bd][cd]AW[da][eb][fb][dc][ed][be][ce][de]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ab];W[ba];B[bb]C[正解！死活完了（出典：碁経衆妙 活の部 第10問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活7：基本死活（趙治勲 詰碁百科・初級 第24問）]PL[B]AB[db][fb][cc][dc][cd][ae][be][ce]AW[ca][bb][cb][bc][ad][bd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ab];W[aa];B[ba]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #24）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活8：基本死活（趙治勲 詰碁百科・初級 第25問）]PL[B]AB[da][bb][cb][db][ac][bc]AW[ba][eb][gb][cc][dc][ec][bd][cd][bf]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[aa];W[ab];B[ca]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #25）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活9：基本死活（趙治勲 詰碁百科・初級 第36問）]PL[B]AB[ea][cb][db][eb][ac]AW[aa][ca][da][fb][dc][ec][fc][ad][bd][cd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[bb];W[bc];B[ab]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #36）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活10：基本死活（趙治勲 詰碁百科・初級 第38問）]PL[B]AB[aa][ca][ea][cb][db][eb][bc]AW[bb][fb][dc][ec][gc][ad][bd][cd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[cc];W[ac];B[ab]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #38）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活11：基本死活（趙治勲 詰碁百科・初級 第42問）]PL[B]AB[ca][fb][ec][gc][ad][bd][cd][dd]AW[ea][ab][cb][eb][ac][cc][dc]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ba];W[da];B[fa]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #42）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活12：基本死活（趙治勲 詰碁百科・初級 第44問）]PL[B]AB[ca][fa][fb][dc][ec][fc][cd][ae][be][ce]AW[ea][ab][cb][db][eb][ac][cc][bd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ba];W[ad];B[bb]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #44）。])

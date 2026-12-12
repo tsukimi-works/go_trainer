@@ -1,0 +1,56 @@
+(;GM[1]FF[4]SZ[19]GN[現代定石1：星・ダイレクト三々（ケイマ→押し型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）に対する現代の最重要基本形です。オサエ（qd）からケイマ（nc）で外勢を築き、さらに外を押し進めます。]
+;B[qd];W[pc];B[nc];W[oc];B[od];W[nb];B[mc];W[mb];B[lc]C[定石完了（現代プロ実戦より抽出・実戦出現数：62局（例：2025-01-13 Shin Jinseo vs Ke Jie））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石2：星・ダイレクト三々（ケイマ→隅ハネ込み型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）からケイマ（nc）で受け、隅のハネ（rc）とサガリ（ob）で隅の白を圧迫する現代頻出形です。]
+;B[qd];W[pc];B[nc];W[oc];B[od];W[nb];B[rc];W[rb];B[ob];W[pb];B[mb]C[定石完了（現代プロ実戦より抽出・実戦出現数：49局（例：2025-03-07 Shin Minjun vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石3：星・ダイレクト三々（二段バネ型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）に対し、ハネ（oc）から二段バネ（nb）で仕掛けるAI時代の代表的定石です。]
+;B[qd];W[pc];B[oc];W[ob];B[nb];W[nc];B[od];W[mb];B[pb];W[na];B[qb]C[定石完了（現代プロ実戦より抽出・実戦出現数：108局（例：2025-03-24 Shin Jinseo vs Byun Sangil））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石4：星・ダイレクト三々（ケイマ→ハネ返し切り型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）にケイマ（nc）で受け、白のツケ（nb）にハネ返して切り合う現代頻出の変化です。]
+;B[qd];W[pc];B[nc];W[nb];B[mb];W[oc];B[nd];W[od];B[oe]C[定石完了（現代プロ実戦より抽出・実戦出現数：74局（例：2025-01-11 Park Junghwan vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石5：星・小ゲイマガカリ（大ゲイマ受け→AI流ツケ）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に大ゲイマ（nc）で受け、白が星にツケ（qd）てきた現代の代表定石です。]
+;B[nc];W[qd];B[qc];W[rc];B[qe];W[rd];B[pe];W[re]C[定石完了（現代プロ実戦より抽出・実戦出現数：35局（例：2025-04-10 Xu Jiayang vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石6：星・小ゲイマガカリ（一間バサミ→三々入り現代型）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に一間バサミ（qh）し、白が三々（qc）に入った際の現代プロ実戦形です。]
+;B[qh];W[qc];B[qd];W[pc];B[od];W[rd];B[re];W[rc];B[rf]C[定石完了（現代プロ実戦より抽出・実戦出現数：8局（例：2022-08-11 Zhou Ruiyang vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石7：星・小ゲイマガカリ（内ツケ現代型）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に対し、内側からツケ（pf）て隅の実利と形を整える現代変化です。]
+;B[pf];W[pg];B[of];W[re];B[qc]C[定石完了（現代プロ実戦より抽出・実戦出現数：5局（例：2020-12-21 Shin Jinseo vs Xu Jiayang））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石8：星・小ゲイマガカリ（一間受け→肩ツキ変化）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に一間（nd）で受け、白が肩ツキ（oe）してきたときの現代実戦形です。]
+;B[nd];W[oe];B[qe];W[od];B[oc]C[定石完了（現代プロ実戦より抽出・実戦出現数：6局（例：2024-07-23 Ke Jie vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石9：小目・一間高ガカリ（現代ツケ引き→開き型）]PL[B]AB[qd]AW[od]C[小目（qd）への一間高ガカリ（od）に対し、ツケ引き（oc・pc）から右辺へ開く（qf）現代プロ棋戦で最頻出の基本定石です。]
+;B[oc];W[nc];B[pc];W[nd];B[qf]C[定石完了（現代プロ実戦より抽出・実戦出現数：114局（例：2025-02-15 Shin Jinseo vs Han Taehee））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石10：小目・一間高ガカリ（現代ツケ引き→一間トビ型）]PL[B]AB[qd]AW[od]C[小目（qd）への一間高ガカリ（od）からツケ引きを決め、右辺に堅く一間トビ（pf）で構える現代定石です。]
+;B[oc];W[nc];B[pc];W[nd];B[pf]C[定石完了（現代プロ実戦より抽出・実戦出現数：13局（例：2025-04-11 Shin Jinseo vs Huang Jingyuan））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石11：小目・小ゲイマガカリ（一間低バサミ→AI流コスミツケ）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に一間低バサミ（mc）し、白がコスミツケ（pe）てきた現代の主力定石です。]
+;B[mc];W[pe];B[pd];W[od];B[oe];W[ne];B[of];W[md];B[pg]C[定石完了（現代プロ実戦より抽出・実戦出現数：17局（例：2024-05-02 Moon Minjong vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石12：小目・小ゲイマガカリ（二間低バサミ→コスミツケ受け）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に二間低バサミ（lc）し、白のコスミツケ（pe）にオサエから右辺へ開く現代基本形です。]
+;B[lc];W[pe];B[qe];W[pf];B[rg]C[定石完了（現代プロ実戦より抽出・実戦出現数：11局（例：2025-10-08 Liao Yuanhe vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石13：小目・小ゲイマガカリ（三間低バサミ→コスミツケ受け）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に三間低バサミ（kc）し、白のコスミツケ（pe）にオサエから右辺へ構える現代形です。]
+;B[kc];W[pe];B[qe];W[pf];B[qg]C[定石完了（現代プロ実戦より抽出・実戦出現数：13局（例：2017-07-31 Shin Jinseo vs Yang Dingxin））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石14：小目・小ゲイマガカリ（三間低バサミ→ツケ押し合い型）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に三間低バサミ（kc）し、白がpfにツケて押し合う現代プロ実戦形です。]
+;B[kc];W[pf];B[pe];W[oe];B[qf];W[pg];B[qg];W[ph];B[qh];W[pi]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2017-08-26 Shin Jinseo vs Lee Donghoon））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石15：小目・ダイレクトツケ（AI流直接ツケ基本形）]PL[B]AB[qd]AW[pd]C[小目（qd）に直接ツケ（pd）るAI時代の代表的手法です。ハネからツギ合い、隅の実利を確保する現代定石です。]
+;B[pc];W[qe];B[od];W[pe];B[qc]C[定石完了（現代プロ実戦より抽出・実戦出現数：6局（例：2025-10-25 Shin Jinseo vs Liao Yuanhe））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石16：小目・大ゲイマガカリ（コスミ受け→打ち込み押し型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）にコスミ（pc）で受け、白の上辺開き（jd）に対して打ち込み（ld）から押し合うプロ実戦定石です。]
+;B[pc];W[jd];B[ld];W[lc];B[md];W[mc];B[nd]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2017-01-04 Mi Yuting vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石17：小目・大ゲイマガカリ（二間低バサミ→三々入り基本形）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）に二間低バサミ（kc）し、白が三々（qc）に入った際の代表的定石です。]
+;B[kc];W[qc];B[pc];W[pd];B[qb];W[rc];B[od];W[pe];B[oc];W[rb]C[定石完了（現代プロ実戦より抽出・実戦出現数：2局（例：2014-10-18 Han Taehee vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石18：小目・大ゲイマガカリ（コスミ受け→カタツキ開き型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）にコスミ（pc）で受け、白のpeに対してオサエ（qe）て隅を堅める基本定石です。]
+;B[pc];W[pe];B[qe];W[jd]C[定石完了（現代プロ実戦より抽出・実戦出現数：2局（例：2016-06-16 Shin Jinseo vs Zhou Ruiyang））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石19：小目・大ゲイマガカリ（一間低バサミ→一間トビ型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）に一間低バサミ（lc）し、白の開き（jc）に隅を受けてからトビ合う実戦定石です。]
+;B[lc];W[jc];B[pc];W[ne];B[le]C[定石完了（現代プロ実戦より抽出・実戦出現数：1局（例：2015-08-31 Kim Jiseok vs Shin Jinseo））。])

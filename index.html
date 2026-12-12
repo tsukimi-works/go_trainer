@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a1c22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>囲碁 定石・手筋トレーナー</title>
+<style>
+  :root {
+    --bg: #121316;
+    --panel: #1a1c22;
+    --panel2: #23262f;
+    --text: #eceef2;
+    --muted: #9aa0ad;
+    --accent: #4c8bf5;
+    --ok: #2ecc71;
+    --warn: #f39c12;
+    --err: #e74c3c;
+    --border: #2e323e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .header-actions { display: flex; gap: 6px; }
+  button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 11px; font-size: 13px; font-weight: 600;
+    cursor: pointer; touch-action: manipulation;
+  }
+  button:active { opacity: 0.8; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ok { background: var(--ok); border-color: var(--ok); color: #0b2415; }
+  button.danger { background: #3b1d20; border-color: #6b2930; color: #ff8a8a; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .tabs {
+    display: flex; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; text-align: center; padding: 10px 6px; font-size: 13px; font-weight: 600;
+    color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  main { max-width: 560px; margin: 0 auto; padding: 10px 12px 28px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 10px;
+  }
+  .onboarding { text-align: center; padding: 26px 16px; }
+  .onboarding h2 { margin: 0 0 8px; font-size: 18px; }
+  .onboarding p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 18px; }
+  .onboarding .btn-stack { display: flex; flex-direction: column; gap: 10px; max-width: 300px; margin: 0 auto; }
+
+  .problem-header {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
+  }
+  .problem-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+  .badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .badge {
+    font-size: 11px; padding: 2px 7px; border-radius: 999px;
+    background: var(--panel2); color: var(--muted); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .badge.turn-b { color: #fff; background: #262933; }
+  .badge.turn-w { color: #111; background: #e8eaef; }
+
+  .board-wrap {
+    width: 100%; aspect-ratio: 1 / 1; background: #dcb35c; border-radius: 10px;
+    overflow: hidden; position: relative; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    touch-action: none;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  .status-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border);
+    font-size: 13px; line-height: 1.5; min-height: 46px;
+  }
+  .status-box.ok { border-color: var(--ok); background: rgba(46, 204, 113, 0.1); }
+  .status-box.err { border-color: var(--err); background: rgba(231, 76, 60, 0.1); }
+
+  .controls {
+    display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+  }
+  .controls button { flex: 1; min-width: 72px; padding: 10px 8px; }
+
+  .srs-bar {
+    display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px;
+  }
+  .srs-bar.show { display: grid; }
+  .srs-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 8px 4px; font-size: 12px;
+  }
+  .srs-btn span { font-size: 10px; color: var(--muted); font-weight: 400; }
+
+  .list-controls { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .list-controls select {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 10px; font-size: 13px; flex: 1;
+  }
+  .problem-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 10px 12px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; margin-bottom: 8px;
+  }
+  .problem-item-info { flex: 1; cursor: pointer; }
+  .problem-item-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .problem-item-meta { font-size: 11px; color: var(--muted); }
+
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    z-index: 50; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; padding: 16px;
+  }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  textarea, select, input[type="file"] {
+    width: 100%; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 13px;
+  }
+  textarea { min-height: 110px; font-family: monospace; }
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .kifu-top { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .kifu-top select {
+    flex: 1; min-width: 180px; background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 13px;
+  }
+  .kifu-mode-bar {
+    display: flex; gap: 6px; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; flex-wrap: wrap; font-size: 12px;
+  }
+  .kifu-mode-btns { display: flex; gap: 6px; }
+  .kifu-slider-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted);
+  }
+  .kifu-slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .kifu-controls { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .kifu-controls button { flex: 1; min-width: 44px; padding: 9px 6px; font-size: 12px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">⚫⚪ 囲碁トレーナー</div>
+  <div class="header-actions">
+    <button id="btnOpenImport">＋ SGF読込</button>
+    <button id="btnOpenSettings">⚙ 設定</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" data-tab="study">学習・復習</div>
+  <div class="tab" data-tab="list">問題一覧 (<span id="countBadge">0</span>)</div>
+  <div class="tab" data-tab="kifu">棋譜並べ</div>
+</div>
+
+<main>
+  <!-- Study View -->
+  <section id="viewStudy">
+    <div id="emptyState" class="card onboarding hidden">
+      <h2>SGFファイルを読み込んで学習開始</h2>
+      <p>手元のSGFファイル（複数選択・コレクションSGF対応）やテキストを読み込むと、自動トリミング・ランダム反転・間隔反復（SRS）で学習できます。</p>
+      <div class="btn-stack">
+        <button class="ok" id="btnLoadModern">現代プロ定石19問をすぐ読み込む</button>
+        <button class="ok" id="btnLoadTesuji">実戦手筋12問を読み込む（三間トビ・荒らし）</button>
+        <button class="ok" id="btnLoadTsumego">基本死活12問を読み込む（詰碁）</button>
+        <button class="primary" id="btnEmptyLoadFile">SGFファイルを読み込む</button>
+        <button id="btnEmptyPaste">SGFテキストを貼り付ける</button>
+      </div>
+    </div>
+
+    <div id="studyArea" class="hidden">
+      <div class="problem-header">
+        <div class="problem-title" id="problemTitle">-</div>
+        <div class="badges">
+          <span class="badge" id="badgeCat">定石</span>
+          <span class="badge" id="badgeTurn">黒番</span>
+          <span class="badge" id="badgeTransform">標準</span>
+        </div>
+      </div>
+
+      <div class="kifu-mode-bar">
+        <div class="kifu-mode-btns">
+          <button class="primary" id="btnStudyModeQuiz">問題に挑戦</button>
+          <button id="btnStudyModeFree">変化研究</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge hidden" id="studyBranchBadge">研究 0/0手</span>
+          <label style="display:flex;align-items:center;gap:4px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="optStudyNumbers"> 手数番号
+          </label>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="boardCanvas"></canvas>
+      </div>
+
+      <div class="status-box" id="statusBox">盤面をタップして着手してください。</div>
+
+      <div class="kifu-controls hidden" id="studyBranchBar">
+        <button class="ok hidden" id="btnStudyBranchConfirm">着手確定</button>
+        <button id="btnStudyBranchSwap">手番切替（次: 黒番）</button>
+        <button id="btnStudyBranchReset">元の局面へ</button>
+      </div>
+
+      <div id="studyBranchNav" class="hidden">
+        <div class="kifu-slider-row">
+          <input type="range" id="studyBranchSlider" min="0" max="0" value="0">
+          <select id="studyBranchSpeed" style="width:auto;padding:4px 6px;font-size:11px;">
+            <option value="1500">遅い 1.5秒</option>
+            <option value="800" selected>普通 0.8秒</option>
+            <option value="400">速い 0.4秒</option>
+          </select>
+        </div>
+        <div class="kifu-controls">
+          <button id="btnStudyBranchStart">|&lt;</button>
+          <button id="btnStudyBranchPrev">&lt;</button>
+          <button class="primary" id="btnStudyBranchPlay">▶ 自動</button>
+          <button id="btnStudyBranchNext">&gt;</button>
+          <button id="btnStudyBranchNext10">+10</button>
+          <button id="btnStudyBranchEnd">&gt;|</button>
+        </div>
+      </div>
+
+      <div class="controls" id="studyQuizControls">
+        <button class="ok hidden" id="btnConfirmMove">着手確定</button>
+        <button id="btnUndo">1手戻す</button>
+        <button id="btnHint">ヒント</button>
+        <button id="btnReset">やり直す</button>
+        <button id="btnPrev">前の問題</button>
+        <button class="primary" id="btnNext">次の問題</button>
+      </div>
+
+      <div class="srs-bar" id="srsBar">
+        <button class="srs-btn danger" data-q="1">もう一度<span id="iv1">1日後</span></button>
+        <button class="srs-btn" data-q="3">難しい<span id="iv3">1日後</span></button>
+        <button class="srs-btn primary" data-q="4">普通<span id="iv4">6日後</span></button>
+        <button class="srs-btn ok" data-q="5">簡単<span id="iv5">10日後</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- List View -->
+  <section id="viewList" class="hidden">
+    <div class="list-controls">
+      <select id="filterCat">
+        <option value="ALL">すべてのカテゴリ</option>
+        <option value="定石">定石</option>
+        <option value="手筋">手筋</option>
+        <option value="死活">死活</option>
+        <option value="その他">その他</option>
+      </select>
+      <button class="ok" id="btnListLoadModern">＋ 現代定石19問</button>
+      <button class="ok" id="btnListLoadTesuji">＋ 手筋12問</button>
+      <button class="ok" id="btnListLoadTsumego">＋ 死活12問</button>
+    </div>
+    <div id="problemList"></div>
+  </section>
+
+  <!-- Kifu Replay View -->
+  <section id="viewKifu" class="hidden">
+    <div class="kifu-top">
+      <select id="kifuSelect"></select>
+      <button id="btnImportKifu">＋ 自戦SGF</button>
+      <input type="file" id="kifuFileInput" accept=".sgf,.txt" class="hidden">
+    </div>
+
+    <div class="problem-header">
+      <div>
+        <div class="problem-title" id="kifuTitle">-</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;" id="kifuPlayers">-</div>
+      </div>
+      <div class="badges">
+        <span class="badge" id="kifuTag">二連星</span>
+        <span class="badge" id="kifuMoveBadge">0 / 60手</span>
+      </div>
+    </div>
+
+    <div class="kifu-mode-bar">
+      <div class="kifu-mode-btns">
+        <button class="primary" id="btnKifuModeView">鑑賞</button>
+        <button id="btnKifuModeGuess">予想</button>
+        <button id="btnKifuModeStudy">変化研究</button>
+        <button id="btnKifuScore">形勢判断</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:4px;color:var(--muted);cursor:pointer;">
+        <input type="checkbox" id="optKifuNumbers"> 手数番号
+      </label>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="kifuCanvas"></canvas>
+    </div>
+
+    <div class="status-box" id="kifuStatus">棋譜を選んで再生または1手ずつ並べてください。</div>
+
+    <div class="kifu-controls hidden" id="kifuStudyBar">
+      <button class="ok hidden" id="btnKifuStudyConfirm">着手確定</button>
+      <button id="btnKifuStudySwap">手番切替（次: 黒番）</button>
+      <button id="btnKifuStudyReset">元の局面へ</button>
+    </div>
+
+    <div class="kifu-slider-row">
+      <input type="range" id="kifuSlider" min="0" max="60" value="0">
+      <select id="kifuSpeed" style="width:auto;padding:4px 6px;font-size:11px;">
+        <option value="1500">遅い 1.5秒</option>
+        <option value="800" selected>普通 0.8秒</option>
+        <option value="400">速い 0.4秒</option>
+      </select>
+    </div>
+
+    <div class="kifu-controls">
+      <button id="btnKifuStart">|&lt;</button>
+      <button id="btnKifuPrev">&lt;</button>
+      <button class="primary" id="btnKifuPlay">▶ 自動</button>
+      <button id="btnKifuNext">&gt;</button>
+      <button id="btnKifuNext10">+10</button>
+      <button id="btnKifuEnd">&gt;|</button>
+    </div>
+  </section>
+</main>
+
+<!-- Import Modal -->
+<div class="modal-backdrop" id="modalImport">
+  <div class="modal">
+    <h3>SGFの読み込み <button id="btnCloseImport">閉じる</button></h3>
+    <div class="field">
+      <label>登録先カテゴリ</label>
+      <select id="importCat">
+        <option value="定石">定石</option>
+        <option value="手筋">手筋</option>
+        <option value="死活">死活</option>
+        <option value="その他">その他</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>SGFファイルを選択（複数選択・コレクションSGF対応）</label>
+      <input type="file" id="sgfFileInput" accept=".sgf,.txt" multiple>
+    </div>
+    <div class="field">
+      <label>または SGFテキストを直接貼り付け</label>
+      <textarea id="sgfTextInput" placeholder="(;GM[1]FF[4]SZ[19]...)"></textarea>
+    </div>
+    <button class="primary" style="width:100%;padding:10px;" id="btnDoImport">登録する</button>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-backdrop" id="modalSettings">
+  <div class="modal">
+    <h3>設定・データ管理 <button id="btnCloseSettings">閉じる</button></h3>
+    <div class="toggle-row">
+      <span>2段階タップ（誤操作防止）</span>
+      <input type="checkbox" id="optTwoStep" checked>
+    </div>
+    <div class="toggle-row">
+      <span>ランダム回転・反転</span>
+      <input type="checkbox" id="optRandomTransform" checked>
+    </div>
+    <div class="toggle-row">
+      <span>白黒ランダム反転</span>
+      <input type="checkbox" id="optRandomColor">
+    </div>
+    <div class="toggle-row">
+      <span>碁石の着手音（実録音5パターン）</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="btnTestSound" style="padding:3px 8px;font-size:11px;">🔊 試聴</button>
+        <input type="checkbox" id="optSound" checked>
+      </div>
+    </div>
+    <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+      <button id="btnExportJson">学習データをJSONでバックアップ</button>
+      <label style="font-size:12px;color:var(--muted);margin-top:4px;">JSONバックアップから復元</label>
+      <input type="file" id="jsonImportInput" accept=".json">
+      <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
+      <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v19（実録音・乾いた碁石音5パターン＋アゲハマ音）</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const MODERN_JOSEKI_SGF = `(;GM[1]FF[4]SZ[19]GN[現代定石1：星・ダイレクト三々（ケイマ→押し型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）に対する現代の最重要基本形です。オサエ（qd）からケイマ（nc）で外勢を築き、さらに外を押し進めます。]
+;B[qd];W[pc];B[nc];W[oc];B[od];W[nb];B[mc];W[mb];B[lc]C[定石完了（現代プロ実戦より抽出・実戦出現数：57局（例：2025-01-13 Shin Jinseo vs Ke Jie））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石2：星・ダイレクト三々（ケイマ→隅ハネ込み型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）からケイマ（nc）で受け、隅のハネ（rc）とサガリ（ob）で隅の白を圧迫する現代頻出形です。]
+;B[qd];W[pc];B[nc];W[oc];B[od];W[nb];B[rc];W[rb];B[ob];W[pb];B[mb]C[定石完了（現代プロ実戦より抽出・実戦出現数：45局（例：2025-03-07 Shin Minjun vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石3：星・ダイレクト三々（二段バネ型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）に対し、ハネ（oc）から二段バネ（nb）で仕掛けるAI時代の代表的定石です。]
+;B[qd];W[pc];B[oc];W[ob];B[nb];W[nc];B[od];W[mb];B[pb];W[na];B[qb]C[定石完了（現代プロ実戦より抽出・実戦出現数：105局（例：2025-03-24 Shin Jinseo vs Byun Sangil））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石4：星・ダイレクト三々（ケイマ→ハネ返し切り型）]PL[B]AB[pd]AW[qc]C[星（pd）へのダイレクト三々（qc）にケイマ（nc）で受け、白のツケ（nb）にハネ返して切り合う現代頻出の変化です。]
+;B[qd];W[pc];B[nc];W[nb];B[mb];W[oc];B[nd];W[od];B[oe]C[定石完了（現代プロ実戦より抽出・実戦出現数：70局（例：2025-01-11 Park Junghwan vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石5：星・小ゲイマガカリ（大ゲイマ受け→AI流ツケ）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に大ゲイマ（nc）で受け、白が星にツケ（qd）てきた現代の代表定石です。]
+;B[nc];W[qd];B[qc];W[rc];B[qe];W[rd];B[pe];W[re]C[定石完了（現代プロ実戦より抽出・実戦出現数：31局（例：2025-04-10 Xu Jiayang vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石6：星・小ゲイマガカリ（一間バサミ→三々入り現代型）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に一間バサミ（qh）し、白が三々（qc）に入った際の現代プロ実戦形です。]
+;B[qh];W[qc];B[qd];W[pc];B[od];W[rd];B[re];W[rc];B[rf]C[定石完了（現代プロ実戦より抽出・実戦出現数：8局（例：2022-08-11 Zhou Ruiyang vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石7：星・小ゲイマガカリ（内ツケ現代型）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に対し、内側からツケ（pf）て隅の実利と形を整える現代変化です。]
+;B[pf];W[pg];B[of];W[re];B[qc]C[定石完了（現代プロ実戦より抽出・実戦出現数：4局（例：2020-12-21 Shin Jinseo vs Xu Jiayang））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石8：星・小ゲイマガカリ（一間受け→肩ツキ変化）]PL[B]AB[pd]AW[qf]C[星（pd）への小ゲイマガカリ（qf）に一間（nd）で受け、白が肩ツキ（oe）してきたときの現代実戦形です。]
+;B[nd];W[oe];B[qe];W[od];B[oc]C[定石完了（現代プロ実戦より抽出・実戦出現数：6局（例：2024-07-23 Ke Jie vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石9：小目・一間高ガカリ（現代ツケ引き→開き型）]PL[B]AB[qd]AW[od]C[小目（qd）への一間高ガカリ（od）に対し、ツケ引き（oc・pc）から右辺へ開く（qf）現代プロ棋戦で最頻出の基本定石です。]
+;B[oc];W[nc];B[pc];W[nd];B[qf]C[定石完了（現代プロ実戦より抽出・実戦出現数：110局（例：2025-02-15 Shin Jinseo vs Han Taehee））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石10：小目・一間高ガカリ（現代ツケ引き→一間トビ型）]PL[B]AB[qd]AW[od]C[小目（qd）への一間高ガカリ（od）からツケ引きを決め、右辺に堅く一間トビ（pf）で構える現代定石です。]
+;B[oc];W[nc];B[pc];W[nd];B[pf]C[定石完了（現代プロ実戦より抽出・実戦出現数：12局（例：2025-04-11 Shin Jinseo vs Huang Jingyuan））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石11：小目・小ゲイマガカリ（一間低バサミ→AI流コスミツケ）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に一間低バサミ（mc）し、白がコスミツケ（pe）てきた現代の主力定石です。]
+;B[mc];W[pe];B[pd];W[od];B[oe];W[ne];B[of];W[md];B[pg]C[定石完了（現代プロ実戦より抽出・実戦出現数：14局（例：2022-02-26 Park Minkyu vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石12：小目・小ゲイマガカリ（二間低バサミ→コスミツケ受け）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に二間低バサミ（lc）し、白のコスミツケ（pe）にオサエから右辺へ開く現代基本形です。]
+;B[lc];W[pe];B[qe];W[pf];B[rg]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2025-10-08 Liao Yuanhe vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石13：小目・小ゲイマガカリ（三間低バサミ→コスミツケ受け）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に三間低バサミ（kc）し、白のコスミツケ（pe）にオサエから右辺へ構える現代形です。]
+;B[kc];W[pe];B[qe];W[pf];B[qg]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2017-07-31 Shin Jinseo vs Yang Dingxin））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石14：小目・小ゲイマガカリ（三間低バサミ→ツケ押し合い型）]PL[B]AB[qd]AW[oc]C[小目（qd）への小ゲイマガカリ（oc）に三間低バサミ（kc）し、白がpfにツケて押し合う現代プロ実戦形です。]
+;B[kc];W[pf];B[pe];W[oe];B[qf];W[pg];B[qg];W[ph];B[qh];W[pi]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2017-08-26 Shin Jinseo vs Lee Donghoon））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石15：小目・ダイレクトツケ（AI流直接ツケ基本形）]PL[B]AB[qd]AW[pd]C[小目（qd）に直接ツケ（pd）るAI時代の代表的手法です。ハネからツギ合い、隅の実利を確保する現代定石です。]
+;B[pc];W[qe];B[od];W[pe];B[qc]C[定石完了（現代プロ実戦より抽出・実戦出現数：6局（例：2025-10-25 Shin Jinseo vs Liao Yuanhe））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石16：小目・大ゲイマガカリ（コスミ受け→打ち込み押し型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）にコスミ（pc）で受け、白の上辺開き（jd）に対して打ち込み（ld）から押し合うプロ実戦定石です。]
+;B[pc];W[jd];B[ld];W[lc];B[md];W[mc];B[nd]C[定石完了（現代プロ実戦より抽出・実戦出現数：9局（例：2017-01-04 Mi Yuting vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石17：小目・大ゲイマガカリ（二間低バサミ→三々入り基本形）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）に二間低バサミ（kc）し、白が三々（qc）に入った際の代表的定石です。]
+;B[kc];W[qc];B[pc];W[pd];B[qb];W[rc];B[od];W[pe];B[oc];W[rb]C[定石完了（現代プロ実戦より抽出・実戦出現数：2局（例：2014-10-18 Han Taehee vs Shin Jinseo））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石18：小目・大ゲイマガカリ（コスミ受け→カタツキ開き型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）にコスミ（pc）で受け、白のpeに対してオサエ（qe）て隅を堅める基本定石です。]
+;B[pc];W[pe];B[qe];W[jd]C[定石完了（現代プロ実戦より抽出・実戦出現数：2局（例：2016-06-16 Shin Jinseo vs Zhou Ruiyang））。])
+
+(;GM[1]FF[4]SZ[19]GN[現代定石19：小目・大ゲイマガカリ（一間低バサミ→一間トビ型）]PL[B]AB[qd]AW[nc]C[小目（qd）への大ゲイマガカリ（nc）に一間低バサミ（lc）し、白の開き（jc）に隅を受けてからトビ合う実戦定石です。]
+;B[lc];W[jc];B[pc];W[ne];B[le]C[定石完了（現代プロ実戦より抽出・実戦出現数：1局（例：2015-08-31 Kim Jiseok vs Shin Jinseo））。])`;
+
+const TESUJI_SGF = `(;GM[1]FF[4]SZ[19]GN[手筋1：三間トビ打ち込み（下ツケ→ハネ返し・ワタリ）]PL[B]AW[hc][lc]C[白の三間トビ（hc・lc）の真ん中に打ち込んで分断する手筋です。白の下ツケ（jb）に対しハネ返しからワタリと収まりまで進めます。]
+;B[jc];W[jb];B[kb];W[kc];B[ib];W[jd];B[ic];W[id];B[hd];W[hb];B[ja];W[ec];B[fc]C[手筋完了（プロ実戦より抽出・出典：2016-12-31 AlphaGo Master vs Fang Tingyu（+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋2：三間トビ打ち込み（下ツケ→上オサエへの切り・スベリ）]PL[B]AW[hc][lc]C[白の三間トビ（hc・lc）への打ち込みに対し、白が下ツケ（jb）から上オサエ（jd）を選んだときの切りとスベリのサバキ手筋です。]
+;B[jc];W[jb];B[ib];W[jd];B[kc];W[kd];B[lb];W[fc];B[ec];W[ed];B[ee]C[手筋完了（プロ実戦より抽出・出典：2017-07-11 Lee Changho vs Shin Jinseo（+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋3：三間トビ打ち込み（ケイマ帽子→ツケノビ・ワタリ）]PL[B]AW[hc][lc]C[白の三間トビ（hc・lc）への打ち込みに対し、白がケイマ（id）で包囲してきたときのツケノビと二線ワタリ・収まりの手筋です。]
+;B[jc];W[id];B[jd];W[je];B[hb];W[ke];B[gb];W[fc];B[ie];W[hd];B[ld]C[手筋完了（プロ実戦より抽出・出典：2014-10-24 Tang Weixing vs Ke Jie 他（+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋4：三間トビ打ち込み（コスミ攻め→ツケサバキ）]PL[B]AW[hc][lc]C[白の三間トビ（hc・lc）への打ち込みに対し、白がコスミ（le）で攻めてきたときのツケ（mc）からのサバキ手筋です。]
+;B[jc];W[le];B[mc];W[mb];B[nb];W[md];B[nc]C[手筋完了（プロ実戦より抽出・出典：2017-02-16 Kim Seongjae vs Shin Jinseo（実戦一段落形））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋5：隅の陣地荒らし（小目・一間高シマリへの直接ツケ）]PL[B]AW[od][qd]C[白の小目・一間高シマリ（qd・od）を荒らす現代最頻出の手筋です。直接ツケ（nd）からハネ・切り・抜きまで収まりを学びます。]
+;B[nd];W[nc];B[mc];W[md];B[ne];W[me];B[oc];W[nb];B[nf];W[ob];B[pc];W[pd];B[mb]C[手筋完了（プロ実戦より抽出・出典：2018-09-21 Ke Jie vs Kim Jiseok 他（実戦14局確認・+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋6：隅の陣地荒らし（小目・大ゲイマシマリへの星打ち込み・切り違え）]PL[B]AW[nc][qd]C[白の小目・大ゲイマシマリ（qd・nc）の急所である星（pd）に打ち込み、切り違えから三々（qc）と右辺の収まりまで進めます。]
+;B[pd];W[pc];B[qe];W[od];B[pe];W[rd];B[qc];W[re];B[qg];W[qb]C[手筋完了（プロ実戦より抽出・出典：2020-10-30 Ke Jie vs Li Xuanhao 他（実戦4局確認・+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋7：隅の陣地荒らし（小目・大ゲイマシマリへの星打ち込み・三々ワタリ）]PL[B]AW[nc][qd]C[白の小目・大ゲイマシマリ（qd・nc）へ星（pd）に打ち込み、三々（qc）へ潜ってからシボリと上辺の収まりまで進めます。]
+;B[pd];W[pe];B[qc];W[pc];B[od];W[oc];B[qe];W[rd];B[pf];W[oe];B[nd];W[qf];B[mc]C[手筋完了（プロ実戦より抽出・出典：2022-03-02 Ke Jie vs Mi Yuting 他（実戦6局確認・+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋8：隅の陣地荒らし（小目・小ゲイマシマリへの直接ツケ）]PL[B]AW[oc][qd]C[堅い白の小目・小ゲイマシマリ（qd・oc）に対し、qeへ直接ツケて隅と右辺の陣地を削り、中央へ展開する荒らし手筋です。]
+;B[qe];W[pe];B[qf];W[rd];B[pf];W[ql];B[oe];W[pl];B[ol]C[手筋完了（プロ実戦より抽出・出典：2016-03-15 Lee Sedol vs AlphaGo 他（実戦4局確認・+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋9：隅の陣地荒らし（小目・二間高シマリへのハサミツケ）]PL[B]AW[nd][qd]C[白の小目・二間高シマリ（qd・nd）に対し、三線のlcから打ち込み、連絡して上辺へ収まるまでの手筋です。]
+;B[lc];W[ld];B[kd];W[le];B[mb];W[nb];B[nc];W[oc];B[mc];W[ob];B[jd]C[手筋完了（プロ実戦より抽出・出典：2023-09-30 Shin Jinseo vs Ke Jie（+2手・実戦一段落形））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋10：隅の陣地荒らし（星・小ゲイマシマリへの二線スベリ）]PL[B]AW[pd][qf]C[白の星・小ゲイマシマリ（pd・qf）に対し、二線のobからスベリ込んで三々（qc）と連絡し、隅と上辺で収まる現代手筋です。]
+;B[ob];W[pb];B[pc];W[oc];B[qc];W[qb];B[od];W[nc];B[qd];W[pe];B[nb];W[rb];B[mc]C[手筋完了（プロ実戦より抽出・出典：2023-03-03 Shin Jinseo vs Kang Dongyun（+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋11：模様の荒らし方（星＋右辺模様への三々入り・押し切り）]PL[B]AW[pd][qi]C[白の星と右辺の模様構え（pd・qi）に対し、三々（qc）に入って隅で生きを確保するまで進めます。]
+;B[qc];W[pc];B[qd];W[qf];B[qe];W[pf];B[pe];W[oe];B[pb];W[ob];B[qb];W[lc]C[手筋完了（プロ実戦より抽出・出典：2024-10-27 Shin Minjun vs Shin Jinseo（+4手延長））。])
+
+(;GM[1]FF[4]SZ[19]GN[手筋12：模様の荒らし方（星＋大模様への三々入り・外切りサバキ）]PL[B]AW[pd][qj]C[白の星と大模様（pd・qj）に対し、三々（qc）から二線ハネ（ob）を絡めて白の厚みを分断し収まるまでの現代手筋です。]
+;B[qc];W[qd];B[pc];W[oc];B[ob];W[nb];B[nc];W[od];B[mb];W[pb];B[na];W[qb];B[nd]C[手筋完了（プロ実戦より抽出・出典：2017-01-04 Chang Hao vs AlphaGo Master（+4手延長））。])`;
+
+const TSUMEGO_SGF = `(;GM[1]FF[4]SZ[19]GN[死活1：黒先活き（碁経衆妙・活の部 第2問）]PL[B]AB[cb][bc][bd][cd]AW[cc][dc][fc][dd][be][ce]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ab];W[ba];B[ad]C[正解！死活完了（出典：碁経衆妙 活の部 第2問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活2：黒先活き（碁経衆妙・活の部 第3問）]PL[B]AB[ga][bb][cb][eb][fb][bc][dc]AW[fa][gb][ib][cc][ec][fc][gc][bd][cd][de][cf]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ac];W[da];B[db]C[正解！死活完了（出典：碁経衆妙 活の部 第3問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活3：黒先活き（碁経衆妙・活の部 第5問）]PL[B]AB[fa][db][eb][bc][cc][dc][bd]AW[ea][fb][gb][ec][ad][cd][dd][ed][be][cf]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[bb];W[ca];B[ba]C[正解！死活完了（出典：碁経衆妙 活の部 第5問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活4：黒先活き（碁経衆妙・活の部 第7問）]PL[B]AB[bb][fb][cc][ec][fc][gc][cd][dd][de][fe][df][ef][bg][cg]AW[ba][fa][cb][db][eb][gb][ib][bc][dc][hc][hd][bf][cf][gf][dg][fg][ch][dh]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ad];W[ae];B[be];W[ag];B[ab]C[正解！死活完了（出典：碁経衆妙 活の部 第7問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活5：黒先活き（碁経衆妙・活の部 第8問）]PL[B]AB[cb][bc][cc][cd]AW[ec][gc][bd][dd][be][ce][ee]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[eb];W[fb];B[ea]C[正解！死活完了（出典：碁経衆妙 活の部 第8問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活6：黒先活き（碁経衆妙・活の部 第10問）]PL[B]AB[ea][cb][db][cc][bd][cd]AW[da][eb][fb][dc][ed][be][ce][de]C[古典詰碁の名著『碁経衆妙（1812年）』の活きの問題です。黒番で二眼を確保して生きる急所を見つけてください。]
+;B[ab];W[ba];B[bb]C[正解！死活完了（出典：碁経衆妙 活の部 第10問）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活7：基本死活（趙治勲 詰碁百科・初級 第24問）]PL[B]AB[db][fb][cc][dc][cd][ae][be][ce]AW[ca][bb][cb][bc][ad][bd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ab];W[aa];B[ba]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #24）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活8：基本死活（趙治勲 詰碁百科・初級 第25問）]PL[B]AB[da][bb][cb][db][ac][bc]AW[ba][eb][gb][cc][dc][ec][bd][cd][bf]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[aa];W[ab];B[ca]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #25）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活9：基本死活（趙治勲 詰碁百科・初級 第36問）]PL[B]AB[ea][cb][db][eb][ac]AW[aa][ca][da][fb][dc][ec][fc][ad][bd][cd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[bb];W[bc];B[ab]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #36）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活10：基本死活（趙治勲 詰碁百科・初級 第38問）]PL[B]AB[aa][ca][ea][cb][db][eb][bc]AW[bb][fb][dc][ec][gc][ad][bd][cd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[cc];W[ac];B[ab]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #38）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活11：基本死活（趙治勲 詰碁百科・初級 第42問）]PL[B]AB[ca][fb][ec][gc][ad][bd][cd][dd]AW[ea][ab][cb][eb][ac][cc][dc]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ba];W[da];B[fa]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #42）。])
+
+(;GM[1]FF[4]SZ[19]GN[死活12：基本死活（趙治勲 詰碁百科・初級 第44問）]PL[B]AB[ca][fa][fb][dc][ec][fc][cd][ae][be][ce]AW[ea][ab][cb][db][eb][ac][cc][bd]C[『趙治勲 詰碁百科（初級）』の基本死活問題です。黒番で最善の急所を打って活き（または殺し）を決めてください。]
+;B[ba];W[ad];B[bb]C[正解！死活完了（出典：Cho Chikun's Encyclopedia of Life and Death (Elementary) #44）。])`;
+
+const STORAGE_KEY = 'go_trainer_pwa_data_v1';
+const SETTINGS_KEY = 'go_trainer_pwa_settings_v1';
+
+let state = {
+  problems: [], // {id, title, category, sgf, srs:{ef, interval, reps, due, attempts, correct}}
+  settings: { twoStep: true, randomTransform: true, randomColor: false, sound: true },
+  currentProblemId: null,
+  problemHistory: [],
+  tree: null,
+  currentNode: null,
+  boardSize: 19,
+  board: [],
+  history: [],
+  transform: { rot: 0, flip: false, swapColor: false },
+  userColor: 'B',
+  viewBox: { minX: 0, maxX: 18, minY: 0, maxY: 18 },
+  pendingMove: null,
+  solved: false,
+  freeTurn: 'B',
+  mistakeMade: false,
+  studyMode: 'quiz', // 'quiz' | 'study'
+  showNumbers: false,
+  branchHistory: [], // [{board, studyNums, lastXY, nextTurn}]
+  branchCursor: 0,
+  branchTimer: null
+};
+
+// --- Real Recorded Go Stone Audio Player (Sabaki MIT-licensed real goban recordings, 5 stone + 5 capture sounds, 100% offline cached) ---
+let _audioCtx = null;
+let _lastSoundIdx = -1;
+let _lastCapIdx = -1;
+const _stoneBuffers = new Array(5).fill(null);
+const _capBuffers = new Array(5).fill(null);
+let _soundsLoading = false;
+
+function getAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_audioCtx) _audioCtx = new AC();
+  if (_audioCtx.state === 'suspended') _audioCtx.resume().catch(() => {});
+  return _audioCtx;
+}
+
+function preloadStoneSounds() {
+  if (_soundsLoading) return;
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  _soundsLoading = true;
+  for (let i = 0; i < 5; i++) {
+    fetch('./sounds/' + i + '.mp3')
+      .then(r => r.arrayBuffer())
+      .then(buf => ctx.decodeAudioData(buf))
+      .then(decoded => { _stoneBuffers[i] = decoded; })
+      .catch(() => {});
+    fetch('./sounds/capture' + i + '.mp3')
+      .then(r => r.arrayBuffer())
+      .then(buf => ctx.decodeAudioData(buf))
+      .then(decoded => { _capBuffers[i] = decoded; })
+      .catch(() => {});
+  }
+}
+
+function playDecodedOrHtmlAudio(buf, url, delaySec = 0) {
+  const ctx = getAudioCtx();
+  if (ctx && buf) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    src.connect(ctx.destination);
+    src.start(ctx.currentTime + delaySec);
+    return;
+  }
+  const run = () => {
+    const a = new Audio(url);
+    a.volume = 1.0;
+    a.play().catch(() => {});
+  };
+  if (delaySec > 0) setTimeout(run, delaySec * 1000);
+  else run();
+}
+
+function playStoneSound(captured = 0, forcePlay = false) {
+  if (!forcePlay && state.settings.sound === false) return;
+  preloadStoneSounds();
+  let idx = Math.floor(Math.random() * 5);
+  if (idx === _lastSoundIdx) idx = (idx + 1 + Math.floor(Math.random() * 4)) % 5;
+  _lastSoundIdx = idx;
+  playDecodedOrHtmlAudio(_stoneBuffers[idx], './sounds/' + idx + '.mp3', 0);
+
+  if (captured > 0) {
+    let cidx = Math.floor(Math.random() * 5);
+    if (cidx === _lastCapIdx) cidx = (cidx + 1 + Math.floor(Math.random() * 4)) % 5;
+    _lastCapIdx = cidx;
+    playDecodedOrHtmlAudio(_capBuffers[cidx], './sounds/capture' + cidx + '.mp3', 0.08);
+  }
+}
+
+window.addEventListener('pointerdown', preloadStoneSounds, { once: true });
+
+// --- Persistence ---
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state.problems = JSON.parse(raw);
+    const sRaw = localStorage.getItem(SETTINGS_KEY);
+    if (sRaw) state.settings = { ...state.settings, ...JSON.parse(sRaw) };
+    // Auto-sync updated built-in Tesuji SGFs while preserving user's SRS history
+    if (state.problems.length) {
+      const latestMap = new Map();
+      for (const g of splitSgfGames(TESUJI_SGF)) {
+        const t = parseSgfTree(g);
+        if (t.props.GN && t.props.GN[0]) latestMap.set(t.props.GN[0], g);
+      }
+      let synced = false;
+      for (const p of state.problems) {
+        if (latestMap.has(p.title) && p.sgf !== latestMap.get(p.title)) {
+          p.sgf = latestMap.get(p.title);
+          synced = true;
+        }
+      }
+      if (synced) saveData();
+    }
+  } catch (e) { console.error(e); }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.problems));
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  document.getElementById('countBadge').textContent = state.problems.length;
+}
+
+// --- SGF Parser ---
+function splitSgfGames(text) {
+  const games = [];
+  let depth = 0, start = -1, inBracket = false, esc = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (esc) { esc = false; continue; }
+    if (ch === '\\') { esc = true; continue; }
+    if (ch === '[') { inBracket = true; continue; }
+    if (ch === ']') { inBracket = false; continue; }
+    if (!inBracket) {
+      if (ch === '(') {
+        if (depth === 0) start = i;
+        depth++;
+      } else if (ch === ')') {
+        depth--;
+        if (depth === 0 && start !== -1) {
+          games.push(text.slice(start, i + 1));
+          start = -1;
+        }
+      }
+    }
+  }
+  return games;
+}
+
+function parseSgfTree(sgf) {
+  let i = 0, n = sgf.length;
+  const root = { props: {}, children: [] };
+  const stack = [];
+  let curr = root;
+  while (i < n) {
+    const ch = sgf[i];
+    if (ch === '(') { stack.push(curr); i++; }
+    else if (ch === ')') { if (stack.length) curr = stack.pop(); i++; }
+    else if (ch === ';') {
+      const node = { props: {}, children: [], parent: curr };
+      curr.children.push(node);
+      curr = node;
+      i++;
+      while (i < n) {
+        while (i < n && /\s/.test(sgf[i])) i++;
+        if (i >= n || ';()'.includes(sgf[i])) break;
+        let start = i;
+        while (i < n && /[A-Za-z]/.test(sgf[i])) i++;
+        const prop = sgf.slice(start, i);
+        if (!prop) { i++; continue; }
+        const vals = [];
+        while (i < n) {
+          while (i < n && /\s/.test(sgf[i])) i++;
+          if (i < n && sgf[i] === '[') {
+            i++;
+            let val = '';
+            while (i < n) {
+              if (sgf[i] === '\\' && i + 1 < n) { val += sgf[i + 1]; i += 2; }
+              else if (sgf[i] === ']') { i++; break; }
+              else { val += sgf[i]; i++; }
+            }
+            vals.push(val);
+          } else break;
+        }
+        curr.props[prop] = (curr.props[prop] || []).concat(vals);
+      }
+    } else i++;
+  }
+  return root.children[0] || root;
+}
+
+function expandCoords(val) {
+  if (!val) return [];
+  if (val.includes(':')) {
+    const [a, b] = val.split(':');
+    const x1 = a.charCodeAt(0) - 97, y1 = a.charCodeAt(1) - 97;
+    const x2 = b.charCodeAt(0) - 97, y2 = b.charCodeAt(1) - 97;
+    const res = [];
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
+      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++)
+        res.push([x, y]);
+    return res;
+  }
+  if (val.length === 2) return [[val.charCodeAt(0) - 97, val.charCodeAt(1) - 97]];
+  return [];
+}
+
+// --- Coordinate Transform ---
+function applyTransform(x, y, sz, tf) {
+  let tx = x, ty = y;
+  if (tf.flip) tx = sz - 1 - tx;
+  for (let r = 0; r < tf.rot; r++) {
+    const nx = sz - 1 - ty;
+    const ny = tx;
+    tx = nx; ty = ny;
+  }
+  return [tx, ty];
+}
+function mapColor(c, tf) {
+  if (!tf.swapColor) return c;
+  return c === 'B' ? 'W' : 'B';
+}
+
+// --- Go Engine ---
+function createBoard(sz) {
+  return Array.from({ length: sz }, () => Array(sz).fill(null));
+}
+function cloneBoard(b) {
+  return b.map(r => r.slice());
+}
+function getGroup(board, x, y) {
+  const sz = board.length, col = board[y][x];
+  const visited = new Set(), libs = new Set(), stack = [[x, y]];
+  const stones = [];
+  while (stack.length) {
+    const [cx, cy] = stack.pop();
+    const key = cx + ',' + cy;
+    if (visited.has(key)) continue;
+    visited.add(key);
+    stones.push([cx, cy]);
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+      if (board[ny][nx] === null) libs.add(nx + ',' + ny);
+      else if (board[ny][nx] === col && !visited.has(nx + ',' + ny)) stack.push([nx, ny]);
+    }
+  }
+  return { stones, libs: libs.size };
+}
+function playMoveOnBoard(board, x, y, col) {
+  if (board[y][x] !== null) return null;
+  const nb = cloneBoard(board);
+  nb[y][x] = col;
+  const opp = col === 'B' ? 'W' : 'B';
+  const sz = nb.length;
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && ny >= 0 && nx < sz && ny < sz && nb[ny][nx] === opp) {
+      const g = getGroup(nb, nx, ny);
+      if (g.libs === 0) g.stones.forEach(([sx, sy]) => nb[sy][sx] = null);
+    }
+  }
+  if (getGroup(nb, x, y).libs === 0) return null; // suicide
+  return nb;
+}
+
+// --- Compute Bounding Box ---
+function computeViewBox(root, sz, tf) {
+  let minX = sz, maxX = -1, minY = sz, maxY = -1;
+  function visit(node) {
+    for (const p of ['AB', 'AW', 'B', 'W']) {
+      if (!node.props[p]) continue;
+      for (const v of node.props[p]) {
+        for (const [x, y] of expandCoords(v)) {
+          if (x < 0 || y < 0 || x >= sz || y >= sz) continue;
+          const [tx, ty] = applyTransform(x, y, sz, tf);
+          if (tx < minX) minX = tx;
+          if (tx > maxX) maxX = tx;
+          if (ty < minY) minY = ty;
+          if (ty > maxY) maxY = ty;
+        }
+      }
+    }
+    node.children.forEach(visit);
+  }
+  visit(root);
+  if (maxX === -1) return { minX: 0, maxX: sz - 1, minY: 0, maxY: sz - 1 };
+  const margin = 2;
+  minX = Math.max(0, minX - margin);
+  maxX = Math.min(sz - 1, maxX + margin);
+  minY = Math.max(0, minY - margin);
+  maxY = Math.min(sz - 1, maxY + margin);
+  let w = maxX - minX + 1, h = maxY - minY + 1;
+  let span = Math.max(13, w, h);
+  span = Math.min(sz, span);
+  // Expand to square
+  while (maxX - minX + 1 < span) {
+    if (minX > 0) minX--;
+    if (maxX - minX + 1 < span && maxX < sz - 1) maxX++;
+  }
+  while (maxY - minY + 1 < span) {
+    if (minY > 0) minY--;
+    if (maxY - minY + 1 < span && maxY < sz - 1) maxY++;
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+// --- Load Problem ---
+function startProblem(probId, recordHistory = true, pushBrowserHistory = true) {
+  const prob = state.problems.find(p => p.id === probId);
+  if (!prob) return renderUI();
+  const prevId = state.currentProblemId;
+  if (recordHistory && prevId && prevId !== prob.id) {
+    state.problemHistory.push(prevId);
+    if (state.problemHistory.length > 50) state.problemHistory.shift();
+  }
+  state.currentProblemId = prob.id;
+  state.tree = parseSgfTree(prob.sgf);
+  state.boardSize = parseInt((state.tree.props.SZ && state.tree.props.SZ[0]) || '19', 10) || 19;
+  state.transform = {
+    rot: state.settings.randomTransform ? Math.floor(Math.random() * 4) : 0,
+    flip: state.settings.randomTransform ? Math.random() < 0.5 : false,
+    swapColor: state.settings.randomColor ? Math.random() < 0.5 : false
+  };
+  state.board = createBoard(state.boardSize);
+  for (const v of (state.tree.props.AB || [])) {
+    for (const [x, y] of expandCoords(v)) {
+      const [tx, ty] = applyTransform(x, y, state.boardSize, state.transform);
+      state.board[ty][tx] = mapColor('B', state.transform);
+    }
+  }
+  for (const v of (state.tree.props.AW || [])) {
+    for (const [x, y] of expandCoords(v)) {
+      const [tx, ty] = applyTransform(x, y, state.boardSize, state.transform);
+      state.board[ty][tx] = mapColor('W', state.transform);
+    }
+  }
+  let rawTurn = (state.tree.props.PL && state.tree.props.PL[0]) || 'B';
+  if (!state.tree.props.PL && state.tree.children[0]) {
+    if (state.tree.children[0].props.W) rawTurn = 'W';
+    else if (state.tree.children[0].props.B) rawTurn = 'B';
+  }
+  state.userColor = mapColor(rawTurn, state.transform);
+  state.currentNode = state.tree;
+  const emptyMnums = Array.from({ length: state.boardSize }, () => Array(state.boardSize).fill(0));
+  state.history = [{ board: cloneBoard(state.board), moveNums: emptyMnums, node: state.tree, lastMove: null }];
+  state.viewBox = computeViewBox(state.tree, state.boardSize, state.transform);
+  state.pendingMove = null;
+  state.solved = false;
+  state.freeTurn = state.userColor;
+  state.mistakeMade = false;
+  stopStudyBranchAuto();
+  state.studyMode = 'quiz';
+  state.branchHistory = [];
+  state.branchCursor = 0;
+  updateStudyModeUI();
+
+  document.getElementById('problemTitle').textContent = prob.title;
+  document.getElementById('badgeCat').textContent = prob.category || '定石';
+  updateTurnBadge();
+  const tfLabels = [];
+  if (state.transform.rot) tfLabels.push((state.transform.rot * 90) + '°');
+  if (state.transform.flip) tfLabels.push('反転');
+  if (state.transform.swapColor) tfLabels.push('白黒逆');
+  document.getElementById('badgeTransform').textContent = tfLabels.length ? tfLabels.join('・') : '標準';
+
+  const intro = (state.tree.props.C && state.tree.props.C[0]) || '正しい手順を着手してください。';
+  setStatus(intro, '');
+  document.getElementById('srsBar').classList.remove('show');
+  document.getElementById('btnConfirmMove').classList.add('hidden');
+  renderUI();
+  drawBoard();
+  if (pushBrowserHistory && prevId && prevId !== prob.id) pushAppHistory();
+}
+
+function updateTurnBadge() {
+  const bTurn = document.getElementById('badgeTurn');
+  const col = state.studyMode === 'study' ? state.freeTurn : state.userColor;
+  bTurn.textContent = (state.studyMode === 'study' ? '研究: ' : '') + (col === 'B' ? '黒番' : '白番');
+  bTurn.className = 'badge ' + (col === 'B' ? 'turn-b' : 'turn-w');
+}
+
+function updateStudyModeUI() {
+  const isStudy = state.studyMode === 'study';
+  document.getElementById('btnStudyModeQuiz').classList.toggle('primary', !isStudy);
+  document.getElementById('btnStudyModeFree').classList.toggle('primary', isStudy);
+  document.getElementById('studyBranchBar').classList.toggle('hidden', !isStudy);
+  document.getElementById('studyBranchNav').classList.toggle('hidden', !isStudy);
+  document.getElementById('studyBranchBadge').classList.toggle('hidden', !isStudy);
+  document.getElementById('studyQuizControls').classList.toggle('hidden', isStudy);
+  if (isStudy) {
+    const maxCur = Math.max(0, state.branchHistory.length - 1);
+    document.getElementById('studyBranchBadge').textContent = '研究 ' + state.branchCursor + '/' + maxCur + '手';
+    const sl = document.getElementById('studyBranchSlider');
+    sl.max = maxCur;
+    sl.value = state.branchCursor;
+    document.getElementById('btnStudyBranchSwap').textContent = '手番切替（次: ' + (state.freeTurn === 'B' ? '黒番' : '白番') + '）';
+  }
+  updateTurnBadge();
+}
+
+function stopStudyBranchAuto() {
+  if (state.branchTimer) {
+    clearInterval(state.branchTimer);
+    state.branchTimer = null;
+  }
+  const btn = document.getElementById('btnStudyBranchPlay');
+  if (btn) btn.textContent = '▶ 自動';
+}
+
+function resetStudyBranchFromCurrentBoard(initialTurn) {
+  stopStudyBranchAuto();
+  const baseBoard = cloneBoard(state.board);
+  const emptyNums = Array.from({ length: state.boardSize }, () => Array(state.boardSize).fill(0));
+  const nextCol = initialTurn || state.userColor;
+  state.branchHistory = [{ board: baseBoard, studyNums: emptyNums, lastXY: null, nextTurn: nextCol }];
+  state.branchCursor = 0;
+  state.freeTurn = nextCol;
+  state.pendingMove = null;
+  document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+  updateStudyModeUI();
+}
+
+function enterStudyBranchMode(initialTurn, pushNav = true, statusMsg = null) {
+  if (!state.tree) return;
+  state.studyMode = 'study';
+  resetStudyBranchFromCurrentBoard(initialTurn);
+  setStatus(statusMsg || ('変化研究モード：盤面をタップして黒白の石を自由に置けます（青枠の石が研究手です）。'), statusMsg ? 'ok' : '');
+  drawBoard();
+  if (pushNav) pushAppHistory();
+}
+
+function exitStudyBranchMode(pushNav = true) {
+  stopStudyBranchAuto();
+  state.studyMode = 'quiz';
+  state.pendingMove = null;
+  document.getElementById('btnConfirmMove').classList.add('hidden');
+  document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+  updateStudyModeUI();
+  setStatus(state.solved ? '手順完了済みです（復習評価を選ぶか、変化研究で検討できます）。' : '問題に挑戦モードに戻りました。', '');
+  drawBoard();
+  if (pushNav) pushAppHistory();
+}
+
+function setStudyBranchCursor(newCur) {
+  const maxCur = Math.max(0, state.branchHistory.length - 1);
+  state.branchCursor = Math.max(0, Math.min(maxCur, newCur));
+  const entry = state.branchHistory[state.branchCursor];
+  if (entry) state.freeTurn = entry.nextTurn;
+  state.pendingMove = null;
+  document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+  updateStudyModeUI();
+  setStatus('変化研究（' + state.branchCursor + '/' + maxCur + '手・次: ' + (state.freeTurn === 'B' ? '黒番' : '白番') + '）。', '');
+  drawBoard();
+}
+
+function playStudyBranchMove(x, y) {
+  const top = state.branchHistory[state.branchCursor];
+  if (!top || top.board[y][x] !== null) return;
+  const col = state.freeTurn;
+  const res = playMoveWithCaptures(top.board, x, y, col);
+  if (!res) {
+    state.pendingMove = null;
+    document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+    setStatus('そこは着手禁止点（自殺手）です。', 'err');
+    drawBoard();
+    return;
+  }
+  const nb = res.board;
+  playStoneSound(res.captured);
+  if (state.branchCursor < state.branchHistory.length - 1) {
+    state.branchHistory = state.branchHistory.slice(0, state.branchCursor + 1);
+  }
+  const nsn = top.studyNums.map(r => r.slice());
+  for (let ry = 0; ry < state.boardSize; ry++) for (let rx = 0; rx < state.boardSize; rx++) if (!nb[ry][rx]) nsn[ry][rx] = 0;
+  nsn[y][x] = state.branchCursor + 1;
+  const nextTurn = col === 'B' ? 'W' : 'B';
+  state.branchHistory.push({ board: nb, studyNums: nsn, lastXY: [x, y], nextTurn });
+  state.branchCursor = state.branchHistory.length - 1;
+  state.freeTurn = nextTurn;
+  state.pendingMove = null;
+  document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+  updateStudyModeUI();
+  setStatus('変化研究（+' + state.branchCursor + '手）：' + (col === 'B' ? '黒' : '白') + 'を着手（次は' + (state.freeTurn === 'B' ? '黒番' : '白番') + '）。', '');
+  drawBoard();
+}
+
+function setStatus(msg, cls) {
+  const el = document.getElementById('statusBox');
+  el.textContent = msg;
+  el.className = 'status-box' + (cls ? ' ' + cls : '');
+}
+
+// --- Interaction ---
+function getNodeMove(node) {
+  if (node.props.B && node.props.B[0]) {
+    const [x, y] = expandCoords(node.props.B[0])[0];
+    const [tx, ty] = applyTransform(x, y, state.boardSize, state.transform);
+    return { col: mapColor('B', state.transform), x: tx, y: ty };
+  }
+  if (node.props.W && node.props.W[0]) {
+    const [x, y] = expandCoords(node.props.W[0])[0];
+    const [tx, ty] = applyTransform(x, y, state.boardSize, state.transform);
+    return { col: mapColor('W', state.transform), x: tx, y: ty };
+  }
+  return null;
+}
+
+function attemptMove(x, y) {
+  if (state.studyMode === 'study') {
+    playStudyBranchMove(x, y);
+    return;
+  }
+  if (state.solved) return;
+  if (state.board[y][x] !== null) return;
+  const matched = state.currentNode.children.find(ch => {
+    const m = getNodeMove(ch);
+    return m && m.col === state.userColor && m.x === x && m.y === y;
+  });
+
+  if (!matched) {
+    state.mistakeMade = true;
+    state.pendingMove = null;
+    document.getElementById('btnConfirmMove').classList.add('hidden');
+    setStatus('不正解（登録された手順ではありません）。もう一度考えてみてください。', 'err');
+    drawBoard();
+    return;
+  }
+
+  const res = playMoveWithCaptures(state.board, x, y, state.userColor);
+  if (!res) return;
+  const nb = res.board;
+  playStoneSound(res.captured);
+  const prevMn = state.history[state.history.length - 1].moveNums || Array.from({ length: state.boardSize }, () => Array(state.boardSize).fill(0));
+  const nmn = prevMn.map(r => r.slice());
+  for (let ry = 0; ry < state.boardSize; ry++) for (let rx = 0; rx < state.boardSize; rx++) if (!nb[ry][rx]) nmn[ry][rx] = 0;
+  nmn[y][x] = state.history.length;
+  state.board = nb;
+  state.currentNode = matched;
+  state.pendingMove = null;
+  document.getElementById('btnConfirmMove').classList.add('hidden');
+  state.history.push({ board: cloneBoard(state.board), moveNums: nmn, node: state.currentNode, lastMove: [x, y] });
+
+  const cmt = matched.props.C && matched.props.C[0];
+  if (matched.children.length === 0) {
+    finishProblem(cmt || '正解！手順完了です。', state.userColor);
+    drawBoard();
+    return;
+  }
+
+  setStatus(cmt || '正解！相手の応手を待っています...', 'ok');
+  drawBoard();
+
+  // Opponent auto-reply
+  setTimeout(() => {
+    const reply = matched.children[Math.floor(Math.random() * matched.children.length)];
+    const rm = getNodeMove(reply);
+    if (rm) {
+      const res2 = playMoveWithCaptures(state.board, rm.x, rm.y, rm.col);
+      if (res2) {
+        const nb2 = res2.board;
+        playStoneSound(res2.captured);
+        const prevMn2 = state.history[state.history.length - 1].moveNums || Array.from({ length: state.boardSize }, () => Array(state.boardSize).fill(0));
+        const nmn2 = prevMn2.map(r => r.slice());
+        for (let ry = 0; ry < state.boardSize; ry++) for (let rx = 0; rx < state.boardSize; rx++) if (!nb2[ry][rx]) nmn2[ry][rx] = 0;
+        nmn2[rm.y][rm.x] = state.history.length;
+        state.board = nb2;
+        state.currentNode = reply;
+        state.history.push({ board: cloneBoard(state.board), moveNums: nmn2, node: state.currentNode, lastMove: [rm.x, rm.y] });
+        const rCmt = reply.props.C && reply.props.C[0];
+        if (reply.children.length === 0) {
+          finishProblem(rCmt || '正解！手順完了です。', rm.col);
+        } else {
+          setStatus(rCmt || '次の手を打ってください。', '');
+        }
+        drawBoard();
+      }
+    }
+  }, 260);
+}
+
+function finishProblem(msg, lastPlayedCol) {
+  state.solved = true;
+  const nextTurn = (lastPlayedCol || state.userColor) === 'B' ? 'W' : 'B';
+  enterStudyBranchMode(nextTurn, false, msg + '（続けて変化研究モードで自由に石を置いて検討できます）');
+  const prob = state.problems.find(p => p.id === state.currentProblemId);
+  if (prob) {
+    const s = prob.srs;
+    document.getElementById('iv1').textContent = '1日後';
+    document.getElementById('iv3').textContent = calcNextInterval(s, 3) + '日後';
+    document.getElementById('iv4').textContent = calcNextInterval(s, 4) + '日後';
+    document.getElementById('iv5').textContent = calcNextInterval(s, 5) + '日後';
+    document.getElementById('srsBar').classList.add('show');
+  }
+}
+
+function calcNextInterval(srs, q) {
+  if (q < 3) return 1;
+  if (srs.reps === 0) return 1;
+  if (srs.reps === 1) return 6;
+  return Math.max(1, Math.round(srs.interval * srs.ef));
+}
+
+function recordSrs(q) {
+  const prob = state.problems.find(p => p.id === state.currentProblemId);
+  if (!prob) return;
+  const s = prob.srs;
+  s.attempts = (s.attempts || 0) + 1;
+  if (q >= 3 && !state.mistakeMade) s.correct = (s.correct || 0) + 1;
+  if (q < 3) {
+    s.reps = 0;
+    s.interval = 1;
+  } else {
+    s.interval = calcNextInterval(s, q);
+    s.reps = (s.reps || 0) + 1;
+  }
+  s.ef = Math.max(1.3, (s.ef || 2.5) + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
+  s.due = Date.now() + s.interval * 86400000;
+  saveData();
+  pickNextProblem();
+}
+
+function pickNextProblem() {
+  if (!state.problems.length) return renderUI();
+  const len = state.problems.length;
+  const idx = state.problems.findIndex(p => p.id === state.currentProblemId);
+  const now = Date.now();
+  // Search in circular order starting right after current problem so sequences flow naturally (e.g. 手筋1 -> 手筋2)
+  for (let offset = 1; offset < len; offset++) {
+    const cand = state.problems[(idx + offset + len) % len];
+    if ((cand.srs.due || 0) <= now) {
+      startProblem(cand.id);
+      return;
+    }
+  }
+  const next = state.problems[(idx + 1 + len) % len];
+  startProblem(next.id);
+}
+
+function pickNextSequentialProblem() {
+  if (!state.problems.length) return renderUI();
+  const len = state.problems.length;
+  const idx = state.problems.findIndex(p => p.id === state.currentProblemId);
+  const next = state.problems[(idx + 1 + len) % len];
+  startProblem(next.id);
+}
+
+function pickPrevProblem() {
+  if (!state.problems.length) return renderUI();
+  while (state.problemHistory.length > 0) {
+    const prevId = state.problemHistory.pop();
+    if (state.problems.some(p => p.id === prevId)) {
+      startProblem(prevId, false);
+      return;
+    }
+  }
+  const idx = state.problems.findIndex(p => p.id === state.currentProblemId);
+  const prevIdx = idx <= 0 ? state.problems.length - 1 : idx - 1;
+  startProblem(state.problems[prevIdx].id, false);
+}
+
+// --- Canvas Drawing ---
+function drawBoard() {
+  const canvas = document.getElementById('boardCanvas');
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const { minX, maxX, minY, maxY } = state.viewBox;
+  const cols = maxX - minX + 1, rows = maxY - minY + 1;
+  const pad = W * 0.075;
+  const cell = (W - pad * 2) / (cols - 1);
+
+  ctx.fillStyle = '#dcb35c';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = '#2d2314';
+  for (let i = 0; i < cols; i++) {
+    const bx = minX + i;
+    const x = pad + i * cell;
+    ctx.lineWidth = (bx === 0 || bx === state.boardSize - 1) ? 2.2 : 1;
+    ctx.beginPath(); ctx.moveTo(x, pad); ctx.lineTo(x, pad + (rows - 1) * cell); ctx.stroke();
+  }
+  for (let j = 0; j < rows; j++) {
+    const by = minY + j;
+    const y = pad + j * cell;
+    ctx.lineWidth = (by === 0 || by === state.boardSize - 1) ? 2.2 : 1;
+    ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + (cols - 1) * cell, y); ctx.stroke();
+  }
+
+  // Star points
+  const stars = state.boardSize === 19 ? [3, 9, 15] : (state.boardSize === 13 ? [3, 6, 9] : [2, 4, 6]);
+  ctx.fillStyle = '#2d2314';
+  for (const sx of stars) {
+    for (const sy of stars) {
+      if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) {
+        ctx.beginPath();
+        ctx.arc(pad + (sx - minX) * cell, pad + (sy - minY) * cell, Math.max(2.5, cell * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Stones
+  const r = cell * 0.45;
+  const inBranch = state.studyMode === 'study' && state.branchHistory.length > 0;
+  const branchTop = inBranch ? state.branchHistory[state.branchCursor] : null;
+  const curBoard = branchTop ? branchTop.board : state.board;
+  const snums = branchTop ? branchTop.studyNums : null;
+  const qnums = state.history.length ? state.history[state.history.length - 1].moveNums : null;
+  const lastMove = (branchTop && branchTop.lastXY)
+    ? branchTop.lastXY
+    : (state.history.length ? state.history[state.history.length - 1].lastMove : null);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const st = curBoard[y][x];
+      if (!st) continue;
+      const cx = pad + (x - minX) * cell;
+      const cy = pad + (y - minY) * cell;
+      const sNum = snums && snums[y] ? snums[y][x] : 0;
+      const qNum = qnums && qnums[y] ? qnums[y][x] : 0;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      if (st === 'B') {
+        ctx.fillStyle = '#18191d'; ctx.fill();
+        ctx.strokeStyle = sNum ? '#4c8bf5' : '#000'; ctx.lineWidth = sNum ? 1.8 : 1; ctx.stroke();
+      } else {
+        ctx.fillStyle = '#f6f6f2'; ctx.fill();
+        ctx.strokeStyle = sNum ? '#4c8bf5' : '#999'; ctx.lineWidth = sNum ? 1.8 : 1; ctx.stroke();
+      }
+      if (sNum) {
+        ctx.fillStyle = st === 'B' ? '#7eb2ff' : '#1b5fd1';
+        ctx.font = 'bold ' + Math.max(9, Math.floor(cell * 0.44)) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(sNum), cx, cy + 0.5);
+      } else if (state.showNumbers && qNum) {
+        ctx.fillStyle = st === 'B' ? '#fff' : '#111';
+        ctx.font = 'bold ' + Math.max(9, Math.floor(cell * 0.44)) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(qNum), cx, cy + 0.5);
+      } else if (lastMove && lastMove[0] === x && lastMove[1] === y) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.36, 0, Math.PI * 2);
+        ctx.strokeStyle = st === 'B' ? '#fff' : '#111';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Pending move preview
+  if (state.pendingMove) {
+    const [px, py] = state.pendingMove;
+    const cx = pad + (px - minX) * cell;
+    const cy = pad + (py - minY) * cell;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(76, 139, 245, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, pad); ctx.lineTo(cx, pad + (rows - 1) * cell);
+    ctx.moveTo(pad, cy); ctx.lineTo(pad + (cols - 1) * cell, cy);
+    ctx.stroke();
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const previewCol = state.studyMode === 'study' ? state.freeTurn : state.userColor;
+    ctx.fillStyle = previewCol === 'B' ? '#18191d' : '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+document.getElementById('boardCanvas').addEventListener('pointerdown', (e) => {
+  if (!state.tree) return;
+  const canvas = e.currentTarget;
+  const rect = canvas.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const { minX, maxX, minY, maxY } = state.viewBox;
+  const cols = maxX - minX + 1;
+  const pad = rect.width * 0.075;
+  const cell = (rect.width - pad * 2) / (cols - 1);
+  const gx = Math.round((px - pad) / cell) + minX;
+  const gy = Math.round((py - pad) / cell) + minY;
+  if (gx < minX || gx > maxX || gy < minY || gy > maxY) return;
+  const activeBoard = (state.studyMode === 'study' && state.branchHistory[state.branchCursor])
+    ? state.branchHistory[state.branchCursor].board
+    : state.board;
+  if (activeBoard[gy][gx] !== null) return;
+  if (state.studyMode !== 'study' && state.solved) return;
+
+  if (!state.settings.twoStep) {
+    attemptMove(gx, gy);
+    return;
+  }
+  if (state.pendingMove && state.pendingMove[0] === gx && state.pendingMove[1] === gy) {
+    attemptMove(gx, gy);
+  } else {
+    state.pendingMove = [gx, gy];
+    if (state.studyMode === 'study') document.getElementById('btnStudyBranchConfirm').classList.remove('hidden');
+    else document.getElementById('btnConfirmMove').classList.remove('hidden');
+    drawBoard();
+  }
+});
+
+// --- Import & Management ---
+function importSgfString(text, category, skipDuplicates = false) {
+  const games = splitSgfGames(text);
+  const existingTitles = skipDuplicates ? new Set(state.problems.map(p => p.title)) : null;
+  let added = 0;
+  for (const g of games) {
+    const t = parseSgfTree(g);
+    const title = (t.props.GN && t.props.GN[0]) || ('無題のSGF ' + (state.problems.length + 1));
+    if (existingTitles && existingTitles.has(title)) continue;
+    if (existingTitles) existingTitles.add(title);
+    state.problems.push({
+      id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      title,
+      category: category || '定石',
+      sgf: g,
+      srs: { ef: 2.5, interval: 0, reps: 0, due: 0, attempts: 0, correct: 0 }
+    });
+    added++;
+  }
+  saveData();
+  return added;
+}
+
+function renderList() {
+  const cat = document.getElementById('filterCat').value;
+  const container = document.getElementById('problemList');
+  container.innerHTML = '';
+  const items = state.problems.filter(p => cat === 'ALL' || p.category === cat);
+  if (!items.length) {
+    container.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">該当する問題がありません。</div>';
+    return;
+  }
+  const now = Date.now();
+  for (const p of items) {
+    const div = document.createElement('div');
+    div.className = 'problem-item';
+    const acc = p.srs.attempts ? Math.round((p.srs.correct / p.srs.attempts) * 100) + '%' : '-';
+    const dueTxt = !p.srs.due || p.srs.due <= now ? '復習時期' : Math.ceil((p.srs.due - now) / 86400000) + '日後';
+    div.innerHTML = `
+      <div class="problem-item-info">
+        <div class="problem-item-title">${p.title}</div>
+        <div class="problem-item-meta">${p.category} ｜ 正解率: ${acc} ｜ 次回: ${dueTxt}</div>
+      </div>
+      <button class="danger" style="padding:5px 9px;font-size:12px;">削除</button>
+    `;
+    div.querySelector('.problem-item-info').addEventListener('click', () => {
+      switchTab('study', false);
+      startProblem(p.id, true, false);
+      pushAppHistory();
+    });
+    div.querySelector('button').addEventListener('click', () => {
+      if (!confirm('この問題を削除しますか？')) return;
+      state.problems = state.problems.filter(x => x.id !== p.id);
+      if (state.currentProblemId === p.id) state.currentProblemId = null;
+      saveData();
+      renderList();
+      renderUI();
+    });
+    container.appendChild(div);
+  }
+}
+
+function renderUI() {
+  document.getElementById('countBadge').textContent = state.problems.length;
+  const hasProbs = state.problems.length > 0;
+  document.getElementById('emptyState').classList.toggle('hidden', hasProbs);
+  document.getElementById('studyArea').classList.toggle('hidden', !hasProbs);
+  if (hasProbs && !state.currentProblemId) {
+    pickNextProblem();
+  }
+}
+
+let currentTab = 'study';
+let isRestoringHistory = false;
+
+function switchTab(tabName, pushNav = true) {
+  currentTab = tabName;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+  document.getElementById('viewStudy').classList.toggle('hidden', tabName !== 'study');
+  document.getElementById('viewList').classList.toggle('hidden', tabName !== 'list');
+  document.getElementById('viewKifu').classList.toggle('hidden', tabName !== 'kifu');
+  if (tabName !== 'kifu') stopKifuAuto();
+  if (tabName !== 'study') stopStudyBranchAuto();
+  if (tabName === 'list') renderList();
+  else if (tabName === 'kifu') drawKifuBoard();
+  else drawBoard();
+  if (pushNav) pushAppHistory();
+}
+
+// --- Event Listeners ---
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+document.getElementById('btnConfirmMove').addEventListener('click', () => {
+  if (state.pendingMove) attemptMove(state.pendingMove[0], state.pendingMove[1]);
+});
+document.getElementById('btnStudyModeQuiz').addEventListener('click', () => {
+  if (state.studyMode !== 'quiz') exitStudyBranchMode(true);
+});
+document.getElementById('btnStudyModeFree').addEventListener('click', () => {
+  if (state.studyMode !== 'study') enterStudyBranchMode(state.solved ? state.freeTurn : state.userColor, true);
+});
+document.getElementById('btnStudyBranchConfirm').addEventListener('click', () => {
+  if (state.pendingMove) attemptMove(state.pendingMove[0], state.pendingMove[1]);
+});
+document.getElementById('btnStudyBranchSwap').addEventListener('click', () => {
+  if (state.studyMode !== 'study') return;
+  state.freeTurn = state.freeTurn === 'B' ? 'W' : 'B';
+  state.pendingMove = null;
+  document.getElementById('btnStudyBranchConfirm').classList.add('hidden');
+  updateStudyModeUI();
+  setStatus('変化研究の手番を' + (state.freeTurn === 'B' ? '黒番' : '白番') + 'に切り替えました。', '');
+  drawBoard();
+});
+document.getElementById('btnStudyBranchReset').addEventListener('click', () => {
+  if (state.studyMode !== 'study') return;
+  resetStudyBranchFromCurrentBoard(state.userColor);
+  setStatus('元の局面に戻しました。別の変化を試せます。', '');
+  drawBoard();
+});
+document.getElementById('studyBranchSlider').addEventListener('input', (e) => { stopStudyBranchAuto(); setStudyBranchCursor(parseInt(e.target.value, 10)); });
+document.getElementById('btnStudyBranchStart').addEventListener('click', () => { stopStudyBranchAuto(); setStudyBranchCursor(0); });
+document.getElementById('btnStudyBranchPrev').addEventListener('click', () => { stopStudyBranchAuto(); setStudyBranchCursor(state.branchCursor - 1); });
+document.getElementById('btnStudyBranchNext').addEventListener('click', () => { stopStudyBranchAuto(); if (state.branchCursor < state.branchHistory.length - 1) playStoneSound(); setStudyBranchCursor(state.branchCursor + 1); });
+document.getElementById('btnStudyBranchNext10').addEventListener('click', () => { stopStudyBranchAuto(); setStudyBranchCursor(state.branchCursor + 10); });
+document.getElementById('btnStudyBranchEnd').addEventListener('click', () => { stopStudyBranchAuto(); setStudyBranchCursor(state.branchHistory.length - 1); });
+document.getElementById('btnStudyBranchPlay').addEventListener('click', () => {
+  if (state.branchTimer) { stopStudyBranchAuto(); return; }
+  const maxCur = state.branchHistory.length - 1;
+  if (maxCur <= 0) return;
+  if (state.branchCursor >= maxCur) setStudyBranchCursor(0);
+  const speed = parseInt(document.getElementById('studyBranchSpeed').value, 10) || 800;
+  document.getElementById('btnStudyBranchPlay').textContent = '⏸ 停止';
+  state.branchTimer = setInterval(() => {
+    if (state.branchCursor >= state.branchHistory.length - 1) { stopStudyBranchAuto(); return; }
+    playStoneSound();
+    setStudyBranchCursor(state.branchCursor + 1);
+  }, speed);
+});
+document.getElementById('btnUndo').addEventListener('click', () => {
+  if (state.history.length <= 1) return;
+  state.history.pop();
+  if (state.history.length > 1) {
+    const top = state.history[state.history.length - 1];
+    if (top.node.children.length > 0) {
+      const nextMove = getNodeMove(top.node.children[0]);
+      if (nextMove && nextMove.col !== state.userColor && state.history.length > 1) state.history.pop();
+    }
+  }
+  const cur = state.history[state.history.length - 1];
+  state.board = cloneBoard(cur.board);
+  state.currentNode = cur.node;
+  state.solved = false;
+  state.pendingMove = null;
+  document.getElementById('srsBar').classList.remove('show');
+  document.getElementById('btnConfirmMove').classList.add('hidden');
+  updateTurnBadge();
+  setStatus('1手戻しました。', '');
+  drawBoard();
+});
+document.getElementById('btnHint').addEventListener('click', () => {
+  if (state.solved || !state.currentNode.children.length) return;
+  const m = getNodeMove(state.currentNode.children[0]);
+  if (m) {
+    state.pendingMove = [m.x, m.y];
+    document.getElementById('btnConfirmMove').classList.remove('hidden');
+    setStatus('ヒント：青いクロスヘアの位置が正解です。', '');
+    drawBoard();
+  }
+});
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (state.currentProblemId) startProblem(state.currentProblemId);
+});
+document.getElementById('optStudyNumbers').addEventListener('change', (e) => {
+  state.showNumbers = e.target.checked;
+  drawBoard();
+});
+document.getElementById('btnPrev').addEventListener('click', pickPrevProblem);
+document.getElementById('btnNext').addEventListener('click', pickNextSequentialProblem);
+document.querySelectorAll('.srs-btn').forEach(b => b.addEventListener('click', () => recordSrs(parseInt(b.dataset.q, 10))));
+document.getElementById('filterCat').addEventListener('change', renderList);
+
+// Import modal
+const modalImport = document.getElementById('modalImport');
+function openImportModal() {
+  modalImport.classList.add('open');
+  pushAppHistory();
+}
+function closeImportModal() {
+  if (!modalImport.classList.contains('open')) return;
+  if (history.state && history.state.modal === 'import') history.back();
+  else modalImport.classList.remove('open');
+}
+document.getElementById('btnOpenImport').addEventListener('click', openImportModal);
+document.getElementById('btnEmptyLoadFile').addEventListener('click', openImportModal);
+document.getElementById('btnEmptyPaste').addEventListener('click', openImportModal);
+document.getElementById('btnCloseImport').addEventListener('click', closeImportModal);
+document.getElementById('btnDoImport').addEventListener('click', async () => {
+  const cat = document.getElementById('importCat').value;
+  const files = document.getElementById('sgfFileInput').files;
+  let total = 0;
+  for (const f of files) {
+    const txt = await f.text();
+    total += importSgfString(txt, cat);
+  }
+  const pasted = document.getElementById('sgfTextInput').value.trim();
+  if (pasted) total += importSgfString(pasted, cat);
+  if (total > 0) {
+    document.getElementById('sgfFileInput').value = '';
+    document.getElementById('sgfTextInput').value = '';
+    closeImportModal();
+    alert(total + '問を読み込みました。');
+    renderUI();
+    renderList();
+  } else {
+    alert('有効なSGFデータが見つかりませんでした。');
+  }
+});
+
+function loadModernSet() {
+  const added = importSgfString(MODERN_JOSEKI_SGF, '定石', true);
+  if (added > 0) alert('現代プロ定石' + added + '問を読み込みました。');
+  else alert('現代プロ定石19問はすでにすべて登録済みです。');
+  renderUI();
+  renderList();
+}
+function loadTesujiSet() {
+  const added = importSgfString(TESUJI_SGF, '手筋', true);
+  if (added > 0) alert('実戦手筋' + added + '問を読み込みました。');
+  else alert('実戦手筋12問はすでにすべて登録済みです。');
+  renderUI();
+  renderList();
+}
+function loadTsumegoSet() {
+  const added = importSgfString(TSUMEGO_SGF, '死活', true);
+  if (added > 0) alert('基本死活' + added + '問を読み込みました。');
+  else alert('基本死活12問はすでにすべて登録済みです。');
+  renderUI();
+  renderList();
+}
+document.getElementById('btnLoadModern').addEventListener('click', loadModernSet);
+document.getElementById('btnListLoadModern').addEventListener('click', loadModernSet);
+document.getElementById('btnLoadTesuji').addEventListener('click', loadTesujiSet);
+document.getElementById('btnListLoadTesuji').addEventListener('click', loadTesujiSet);
+document.getElementById('btnLoadTsumego').addEventListener('click', loadTsumegoSet);
+document.getElementById('btnListLoadTsumego').addEventListener('click', loadTsumegoSet);
+
+// Settings modal
+const modalSettings = document.getElementById('modalSettings');
+function saveSettingsFromModal() {
+  state.settings.twoStep = document.getElementById('optTwoStep').checked;
+  state.settings.randomTransform = document.getElementById('optRandomTransform').checked;
+  state.settings.randomColor = document.getElementById('optRandomColor').checked;
+  state.settings.sound = document.getElementById('optSound').checked;
+  saveData();
+}
+document.getElementById('btnOpenSettings').addEventListener('click', () => {
+  document.getElementById('optTwoStep').checked = state.settings.twoStep;
+  document.getElementById('optRandomTransform').checked = state.settings.randomTransform;
+  document.getElementById('optRandomColor').checked = state.settings.randomColor;
+  document.getElementById('optSound').checked = state.settings.sound !== false;
+  modalSettings.classList.add('open');
+  pushAppHistory();
+});
+document.getElementById('btnTestSound').addEventListener('click', () => playStoneSound(0, true));
+document.getElementById('btnCloseSettings').addEventListener('click', () => {
+  saveSettingsFromModal();
+  if (history.state && history.state.modal === 'settings') history.back();
+  else modalSettings.classList.remove('open');
+});
+document.getElementById('btnExportJson').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ problems: state.problems, settings: state.settings }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'go_trainer_backup.json';
+  a.click();
+});
+document.getElementById('jsonImportInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const obj = JSON.parse(await f.text());
+    if (Array.isArray(obj.problems)) {
+      state.problems = obj.problems;
+      if (obj.settings) state.settings = { ...state.settings, ...obj.settings };
+      state.currentProblemId = null;
+      saveData();
+      renderUI();
+      renderList();
+      alert('バックアップを復元しました。');
+    }
+  } catch (err) { alert('JSONの読み込みに失敗しました。'); }
+  e.target.value = '';
+});
+document.getElementById('btnForceUpdate').addEventListener('click', async () => {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    location.reload();
+  } catch (e) { location.reload(); }
+});
+document.getElementById('btnClearAll').addEventListener('click', () => {
+  if (!confirm('登録されているすべての問題と学習履歴を削除しますか？')) return;
+  state.problems = [];
+  state.currentProblemId = null;
+  saveData();
+  modalSettings.classList.remove('open');
+  switchTab('study');
+  renderUI();
+});
+
+window.addEventListener('resize', () => {
+  drawBoard();
+  drawKifuBoard();
+});
+
+// --- Kifu Replay (Nirensei Pro Games + Self-Game SGF) ---
+const NIRENSEI_KIFU_PRESETS = [
+  {
+    "id": "jp_1",
+    "title": "日本タイトル1：井山裕太 vs 一力遼（第49期棋聖戦・白二連星）（全190手）",
+    "tag": "白二連星 vs 小目＋小目",
+    "focusColor": "W",
+    "dt": "2025-01-25",
+    "pb": "井山裕太",
+    "pw": "一力遼",
+    "re": "W+R",
+    "desc": "第49期棋聖戦七番勝負第2局（白中押し勝ち）。井山裕太（黒）の両小目に対し、一力遼（白）が左辺二連星で戦ったフル棋譜です。",
+    "movesStr": "BqdWdpBpqWddBpoWocBpfWkdBcqWdqBcpWcnBcoWdoBbnWjpBccWdcBcdWdeBbfWoqBopWnqBloWprBqqWlqBmpWkrBqkWcgBdbWebBcbWfcBcfWdfBcmWdnBcrWnjBldWlcBmcWmdBleWmbBdgWdiBehWkeBchWpjBqjWonBnpWpkBqmWdmBclWqiBpiWqlBrlWplBrjWrmBrnWpgBogWphBoiWohBniWnhBmiWrhBqfWmhBliWlkBkjWoeBjlWlmBjnWpmBqnWkkBjkWnmBqbWdlBlfWlhBkcWlbBkhWkgBkfWjhBjdWjjBkbWpcBijWjiBjgWkiBigWqcBgbWhcBhbWegBdhWfgBihWgcBiiWkhBrcWrbBraWsbBscWrdBsaWqeBgfWffBgpWobBgnWgmBhnWfjBeiWckBejWekBfqWfnBfeWidBjeWggBgeWhfBheWieBhgWifBghWibBbkWjfBfhWefBirWqrBrrWimBjmWfoBglWhmBhlWgoBhoWhpBipWioBinWiqBhqWipBjrWflBemWeqBfmWfrBgrWfpBgqWgsBhrWdr"
+  },
+  {
+    "id": "jp_2",
+    "title": "日本タイトル2：一力遼 vs 芝野虎丸（第50期棋聖戦・相二連星）（全277手）",
+    "tag": "黒二連星 vs 相二連星",
+    "focusColor": "B",
+    "dt": "2026-01-30",
+    "pb": "一力遼",
+    "pw": "芝野虎丸",
+    "re": "W+0.5",
+    "desc": "第50期棋聖戦七番勝負第2局（白半目勝ち）。一力遼（黒）と芝野虎丸（白）の相二連星から終局まで277手の熱戦フル棋譜です。",
+    "movesStr": "BpdWdpBppWddBfqWncBcfWciBccWcdBdcWedBbdWbeBbcWceBfcWqcBpcWqdBpeWpbBobWqbBbfWfdBgcWdfBdgWcgBefWbgBnbWqfBmcWgdBhdWheBidWieBjeWjfBjdWecBebWfbBdbWkfBafWdeBifWgfBhfWgeBihWhcBgbWlcBmdWldBibWmeBneWmfBnfWhhBigWiiBkhWjiBjhWkiBlhWmgBhiWggBliWpfBngWmhBnhWmiBljWhjBgiWjkBphWoiBpgWmjBllWmkBlkWnmBghWgjBeiWfjBdhWaeBchWbhBcjWfiBfhWhgBbiWkmBlmWlnBjlWklBkkWjmBilWikBknWmmBhlWinBelWglBjnWimBhmWioBipWhoBgnWgoBfnWfgBehWejBdjWmlBfoWcqBcoWeqBerWdrBjpWjoBkoWhpBepWkpBloWmnBlpWkqBlqWirBlrWjqBgkWlgBrgWrfBqpWbpBboWqmBdqWohBogWeqBhkWijBdqWriBlbWeqBrhWdqBgrWbrBrnWdoBdnWaiBbjWqnBroWegBdiWqjBsfWreBrmWnpBnqWopBoqWrlBniWojBonWnoBpoWenBdmWeoBfpWpnBpiWpjBooWomBseWsdBsgWsbBrkWqlBslWqkBleWkeBkdWkcBkbWhbBfaWjcBicWlfBjbWaoBanWapBekWkgBbnWleBkrWesBfsWfrBfkWjgBerWdsBnjWnkBhqWiqBpaWqaBoaWfrBgsWemBfmWadBacWrjBskWsmBsnWqoBrpWmpBmqWqeBqgWqiBjrWjsBksWisBajWerBahWagBai"
+  },
+  {
+    "id": "jp_3",
+    "title": "日本タイトル3：芝野虎丸 vs 一力遼（第51期名人戦・白二連星）（全243手）",
+    "tag": "白二連星 vs 星＋小目",
+    "focusColor": "W",
+    "dt": "2026-09-16",
+    "pb": "芝野虎丸",
+    "pw": "一力遼",
+    "re": "B+R",
+    "desc": "第51期名人戦七番勝負第4局（黒中押し勝ち）。芝野虎丸（黒）の星＋小目に対し、一力遼（白）が左辺二連星で構えたフル棋譜です。",
+    "movesStr": "BpdWddBpqWdpBcqWdqBcpWcnBbnWppBqqWopBcmWdnBblWqpBnrWqcBqdWpcBncWnbBqjWocBodWrqBrrWorBoqWnqBprWmrBosWmqBhpWhnBfqWcrBbrWdmBdlWelBdkWerBcsWdrBcoWdoBjpWioBipWkoBjoWjnBknWloBjmWinBkmWhlBkqWgrBfrWgqBgpWfsBfoWfnBhrWpkBjkWlrBhqWgsBhsWesBkrWksBjsWirBmoWlpBmnWnpBpmWonBomWqnBqmWrmBrlWroBjrWiqBflWemBfkWhjBsmWrnBijWilBiiWgjBqkWsrBekWghBmcWmbBhhWggBlcWifBjgWcfBrdWkeBlbWlfBjfWjeBieWidBheWhgBfeWefBgcWjcBdcWneBmaWobBndWlhBffWehBegWdgBfgWfhBmgWjhBigWhfBhdWibBhbWmhBljWngBofWkjBlkWmeBrbWccBecWcbBdeWcdBogWkiBihWikBjjWedBfdWfbBeeWdfBfcWchBgbWkkBjlWllBmlWnjBmkWnhBoiWohBphWldBkcWkdBkfWkgBlgWmfBlgWmgBjiWmdBkhWpiBojWjhBceWbeBkhWgeBgfWjhBdiWdhBkhWdaBebWjhBbdWbfBkhWnkBnlWjhBimWhmBkhWnnBmmWjhBgiWfiBkhWpjBokWjhBgkWhkBkhWniBolWjhBhiWfjBkhWliBmjWjhBgn"
+  },
+  {
+    "id": "jp_4",
+    "title": "日本タイトル4：上野愛咲美 vs 仲邑菫（第26期女流棋聖戦・白二連星）（全250手）",
+    "tag": "白二連星 vs 小目＋小目",
+    "focusColor": "W",
+    "dt": "2023-02-06",
+    "pb": "上野愛咲美",
+    "pw": "仲邑菫",
+    "re": "W+R",
+    "desc": "第26期女流棋聖戦三番勝負第3局（白中押し勝ち）。上野愛咲美（黒）の両小目に対し、仲邑菫（白）が下辺二連星で挑んだ決着局フル棋譜です。",
+    "movesStr": "BqdWdpBcdWppBndWedBecWfcBdcWfdBcfWjdBldWqjBfqWjpBdrWhqBfoWcmBcqWpnBlqWnqBloWknBjrWjqBirWhrBlnWkmBmlWcpBgrWisBkkWimBnoWoeBpcWnjBhdWhcBphWnhBplWpkBqlWnlBomWolBpmWnmBonWqnBmkWmpBoqWopBlpWmoBnpWmqBmnWnnBooWorBpoWqoBqkWpqBpjWpiBokWnkBqiWoiBrjWliBklWjiBikWgmBgkWhiBfmWflBglWfnBgnWemBhmWhnBfmWjlBkiWkhBkjWgmBjhWlhBfmWlmBmmWgmBjgWiiBjkWhlBkgWlfBkeWlgBjeWmjBhkWfiBekWleBkdWejBgiWghBgjWhgBfhWfgBehWegBogWngBdhWdjBclWdgBchWckBdlWblBgfWggBicWllBlkWcgBbgWbfBbiWagBahWbhBmfWmeBbgWibBafWjcBidWkbBlbWofBfjWieBeiWbqBbrWbpBifWheBbmWbkBdmWcnBdnWeoBcoWbnBboWamBdoWfpBeqWepBfkWaoBhfWgdBeeWdeBfeWddBdfWccBcbWbcBbbWbeBefWceBacWbdBfbWgbBebWarBkrWhsBesWbsBcsWcrBrpWqpBbrWdaBcaWcrBiqWgqBpfWmbBmdWnbBrmWrnBmrWnrBipWpbBqbWocBpaWobBmsWrqBlcWodBjoWoaBpeWqaBraWfaBdbWlaBilWinBbrWdq"
+  },
+  {
+    "id": "jp_5",
+    "title": "日本タイトル5：藤沢里菜 vs 上野梨紗（第45期女流本因坊戦・黒二連星）（全239手）",
+    "tag": "黒二連星 vs 星＋小目",
+    "focusColor": "B",
+    "dt": "2026-10-25",
+    "pb": "藤沢里菜",
+    "pw": "上野梨紗",
+    "re": "B+R",
+    "desc": "第45期女流本因坊戦五番勝負第2局（黒中押し勝ち）。藤沢里菜（黒）が右辺二連星を構え、白の星＋小目を打ち破ったフル棋譜です。",
+    "movesStr": "BpdWdpBppWdcBceWcgBfeWfcBfqWcmBnqWegBfoWeqBfrWdeBqkWipBinWmpBmqWkpBmnWknBenWcoBilWklBmlWelBflWhmBimWfmBemWfkBglWhlBgkWhkBgjWhnBdlWekBdmWfiBclWfnBcnWeoBfpWcqBboWerBdrWdsBdoWdnBhoWioBdoWepBbqWdnBjkWijBdoWbrBcpWcrBgiWfhBghWiiBfgWdiBhgWjgBjfWkkBjhWkiBkgWnmBarWbsBkrWirBqeWqnBnlWnpBqpWnnBopWmjBlmWpkBplWqlBokWpjBqmWrlBrmWpmBomWolBikWhjBplWpnBrkWolBjjWjiBplWifBolWigBieWhfBheWgfBffWjeBdfWggBddWccBkfWgeBgdWhhBfdWhdBidWhcBgcWfbBkhWihBjdWgbBbgWbhBdgWdhBcfWagBchWbiBafWbeBecWdbBebWeaBhbWicBgaWedBjcWibBiaWhaBbjWefBaiWniBjbWjaBkaWqcBpcWpbBobWrbBrdWrcBciWqdBreWocBpaWqbBnbWncBiaWhbBndWmcBmbWleBodWlcBmdWkeBldWlqBnoWmoBooWlrBmgWkmBmhWlhBmfWojBqiWphBljWlkBliWkjBmiWmkBdjWejBdkWeeBmrWmsBnsWlsBorWbfBahWcdBcgWadBqhWlnBpgWmmBonWllBnh"
+  },
+  {
+    "id": "kifu_1",
+    "title": "世界戦1：黒二連星 vs 相二連星（An Sungjoon vs 申真諝）（全204手）",
+    "tag": "黒二連星 vs 相二連星",
+    "focusColor": "B",
+    "dt": "2025-03-06",
+    "pb": "An Sungjoon",
+    "pw": "Shin Jinseo",
+    "re": "W+R",
+    "desc": "お互いが同じ辺の2星に構える相二連星。右辺と左辺の模様の張り合いから終局まで通して学べます。",
+    "movesStr": "BpdWdpBppWddBfqWqqBpqWqpBqnWqoBpoWrnBcnWdnBdmWenBcpWcqBcoWdqBipWkqBgpWkoBqmWrmBqlWonBmnWgnBhmWlmBmmWmlBllWkmBklWjmBmkWnlBnkWhnBlpWjqBiqWerBinWjoBimWjlBioWikBkjWgkBglWolBokWnoBmoWnpBomWmpBfkWpnBnnWooBpmWlqBbqWbrBarWbpBapWaqBqrWrrBbqWgrBhrWaqBrqWsqBbqWfrBboWfpBqeWrlBrkWmdBkcWleBncWmcBmbWrjBskWndBnbWpfBqfWodBocWpgBpeWlhBcfWchBbdWccBefWehBfdWfcBgcWecBgdWbcBoeWngBnfWmfBkfWkiBjjWljBmiWniBmjWmhBjiWliBkkWjhBihWjgBigWifBhiWjdBepWfoBrsWsrBgqWdoBhfWheBieWjfBgjWbfBbeWdeBdfWbgBceWbkBcrWeqBnrWmrBorWnqBcjWbjBciWbiBcgWdiBclWckBdjWejBfmWjrBdkWblBafWekBdlWfjBhkWfhBfiWghBgiWgfBhgWggBeeWgeBidWicBhdWjcBhbWibBfbWebBeaWdaBgaWcb"
+  },
+  {
+    "id": "kifu_2",
+    "title": "世界戦2：黒二連星 vs 白・星＋小目（申真諝 vs 王星昊）（全227手）",
+    "tag": "黒二連星 vs 星＋小目",
+    "focusColor": "B",
+    "dt": "2025-02-28",
+    "pb": "Shin Jinseo",
+    "pw": "Wang Xinghao",
+    "re": "B+R",
+    "desc": "実戦で最も多い「二連星 vs 星＋小目」。相手の小目へのカカリと二連星模様の広げ方のバランスが見本になります。",
+    "movesStr": "BpdWddBppWdqBccWcdBdcWedBfcWqqBqpWpqBopWnrBfdWfeBgeWffBgfWfgBggWghBgbWfiBcpWcqBclWcjBdjWciBehWfhBboWdpBckWmqBekWbcBcgWbgBbbWbeBncWqlBqiWolBrqWrrBroWsqBmnWmlBoiWmoBpmWpjBpiWnnBplWpkBnmWmmBlnWnoBqmWrkBokWojBnkWnjBnlWmkBomWniBmjWnhBljWpgBqfWqgBrgWlmBkmWknBloWklBjmWjlBimWkoBlpWkpBllWlkBkkWllBfqWgoBhpWjkBiqWfrBrhWhlBlfWkgBgrWerBkfWemBgnWflBfoWeoBfnWcnBbnWcoBdmWenBbjWbiBajWbpBcmWjgBjfWpcBocWqdBqeWpeBodWrdBpbWpfBreWkrBjqWhmBkqWlqBhnWaoBamWlgBigWihBhhWmfBmeWneBmdWhiBhgWnfBacWjrBirWrpBrnWdhBrjWqjBbdWsjBriWgsBjsWlrBjpWseBrfWrbBqbWrcBraWonBpnWeiBsiWslBjoWmpBfkWgkBgqWaeBeqWohBoqWorBhsWecBebWadBbcWapBelWanBbmWaiBbkWjnBinWilBfsWdsBdnWdoBdiWchBoeWofBfmWglBrmWskBejWepBfjWgjBfpWooBpoWksBso"
+  },
+  {
+    "id": "kifu_3",
+    "title": "世界戦3：黒二連星 vs 白・両小目（柯潔 vs 趙晨宇）（全242手）",
+    "tag": "黒二連星 vs 小目＋小目",
+    "focusColor": "B",
+    "dt": "2024-01-10",
+    "pb": "Ke Jie",
+    "pw": "Zhao Chenyu",
+    "re": "W+R",
+    "desc": "実利重視の両小目に対する黒二連星の戦い方。スピード感ある布石から終局までの流れを体感できます。",
+    "movesStr": "BpdWcpBppWdcBceWepBfpWfoBeqWgpBfqWeoBcqWdqBdrWdpBbrWbqBcrWgrBbpWboBaqWdiBedWecBfdWgbBnqWcgBdgWdhBegWfiBbgWchBcfWddBbcWdeBdfWbbBbhWbiBcjWciBbnWggBffWaoBflWgqBhlWerBhiWgiBieWhjBjkWiiBkmWroBqnWrnBqpWqlBqkWpkBplWrlBqjWpjBqiWqoBpmWpiBqhWpoBrpWnmBonWooBnnWmqBmnWnpBoqWlpBjiWpeBoeWpfBofWpgBphWogBohWqdBqcWpcBodWrcBqbWrbBngWpbBjhWcnBekWigBehWeiBbjWajBblWjgBqeWrdBhcWbdBbeWacBcmWgcBgdWlgBkeWleBkfWkgBlfWliBmhWkiBijWhhBhkWgkBfkWmfBldWniBlkWmiBmgWfhBihWnkBoiWojBnjWmjBolWkjBjjWkkBklWqfBrfWreBqgWqeBnhWmmBmoWpnBokWllBmlWlmBmpWqmBnlWmkBnjWlnBlqWimBdnWcoBknWloBkqWjoBkoWkpBjpWljBioWjnBomWlkBinWjmBjlWjqBipWiqBgnWmrBnrWkrBmsWlrBapWhbBobWkcBhfWhgBocWqaBjbWjcBkbWhdBlcWgfBahWarBasWspBsqWicBaiWsoBrrWoaBmbWjeBjfWkdBmeWifBjdWidBrgWjeBnfWrkBanWdm"
+  },
+  {
+    "id": "kifu_4",
+    "title": "世界戦4：黒二連星 vs 白・星＋三々（申真諝 vs 金志錫）（全185手）",
+    "tag": "黒二連星 vs 星＋三々",
+    "focusColor": "B",
+    "dt": "2019-05-21",
+    "pb": "Shin Jinseo",
+    "pw": "Kim Jiseok",
+    "re": "B+R",
+    "desc": "相手が序盤から三々で実利を構えたときの黒二連星。外勢と厚みを活かした展開の仕方が学べます。",
+    "movesStr": "BpdWdpBppWccBcqWdqBcpWcoBboWbnBcnWdoBbmWbpBanWbqBqfWnqBoqWnpBpnWemBkqWclBblWckBenWdnBcmWbkBdmWelBdlWdkBekWfnBcrWbrBalWdiBkoWmnBkmWllBlmWmmBmlWpmBomWonBooWolBnnWnmBmoWmkBklWnoBonWnlBmpWqnBnrWqlBddWcdBdfWedBfkWdeBeoWfoBerWdrBepWglBgpWhoBhpWgkBeiWdhBgiWapBaoWhiBhhWgjBfiWihBiiWhjBhgWmqBmrWlqBlpWioBipWjhBjiWkiBjjWjkBkjWkkBljWlkBeqWcsBdgWehBfgWegBefWfhBghWffBfeWggBeeWhfBigWifBjgWdcBgeWgfBidWjdBjcWkdBkcWldBkfWhdBheWieBicWgcBfcWgbBfbWfdBgdWcfBcgWbgBhcWchBhdWlcBbfWbeBafWbiBceWjqBkpWcfBagWbhBceWkrBlrWcfBocWceBkbWlgBlhWjfBqoWrnBqiWqgBrgWrfBpgWqeBpfWqcBpkWplBrd"
+  },
+  {
+    "id": "kifu_5",
+    "title": "世界戦5：白二連星 vs 黒・星＋小目（柯潔 vs 卞相壹）（全284手）",
+    "tag": "白二連星 vs 星＋小目",
+    "focusColor": "W",
+    "dt": "2025-01-20",
+    "pb": "Ke Jie",
+    "pw": "Byun Sangil",
+    "re": "B+2.5",
+    "desc": "白番で二連星を構えた際の最多パターン。黒の星・小目に対して足早にカカリや三々入りを絡める現代流の手本です。",
+    "movesStr": "BpdWddBqpWdpBcqWcpBdqWfqBfrWgrBeqWfpBepWeoBdoWboBdnWenBemWfmBcmWbqBerWelBdmWhqBbrWarBcrWbmBblWbnBflWgmBckWdsBbsWfsBesWgsBamWanBapWaqBbpWaoBbpWcoBalWapBglWhmBekWdrBcnWoqBpnWcfBnpWqqBrqWpqBroWmqBmpWlqBncWqgBqiWrdBqdWrcBrfWpbBobWqeBqfWpfBpeWreBpgWofBrgWpcBneWlnBjmWhlBkoWlkBjkWliBioWhpBlpWkqBlgWogBphWohBoiWniBnhWojBpiWmhBngWnfBmgWmfBnjWmiBkhWldBlcWkcBleWlfBkfWmeBmdWkeBjeWkdBlbWjfBkgWdlBclWoeBfoWndBfnWjjBnkWnlBokWieBihWikBjlWjiBhiWhjBgiWigBjhWhoBmkWinBjnWecBkbWjbBgfWocBgdWkpBloWggBfgWhgBfcWfhBegWfbBgbWfdBibWicBjaWgcBhcWllBkjWkiBljWhdBfcWmjBkkWgcBiiWijBfcWpjBplWgcBgnWhnBfcWqjBriWgcBnqWnrBfcWolBpkWgcBorWhbBmrWlrBnsWfiBgjWfjBgkWciBdiWdhBdjWehBmbWnaBlsWjrBjpWjqBksWgoBbiWbhBcjWchBahWbjBajWaiBgqWgpBbiWipBjoWaiBodWqcBbiWbgBjsWisBbkWsfBsgWseBjcWnbBjgWjdBfkWagBejWaiBirWhsBahWeoBenWaiBmaWmcBahWrhBqhWaiBifWhfBahWshBsiWaiBilWhkBahWiqBaiWkrBmsWghBeiWhhBimWlh"
+  },
+  {
+    "id": "kifu_6",
+    "title": "世界戦6：白二連星 vs 黒・両小目（柯潔 vs 羋昱廷）（全181手）",
+    "tag": "白二連星 vs 小目＋小目",
+    "focusColor": "W",
+    "dt": "2025-11-05",
+    "pb": "Ke Jie",
+    "pw": "Mi Yuting",
+    "re": "B+R",
+    "desc": "黒の両小目に対して白二連星（下辺）で対抗する一局。堅実な小目陣地に対してどう模様とバランスを取るかが見どころです。",
+    "movesStr": "BqdWdpBcdWppBedWocBpeWfdBecWlcBcqWcpBdqWfqBeqWepBfrWbqBbrWerBbpWcrBaqWdrBbqWgrBfpWgqBcnWfnBdlWoqBqnWqkBonWqoBroWrpBfoWgoBeoWgpBnpWrnBjcWnoBooWmpBmoWnnBopWnqBloWnmBmqWlpBmrWomBkpWpnBlqWfeBpcWfcBjeWodBleWnfBobWnbBpbWkdBjdWkeBkfWlfBhfWeeBcfWlgBfgWegBfhWjfBebWifBheWhgBgfWcgBdfWdjBdgWqgBpqWmpBlpWpoBmpWprBqqWqrBpmWqmBorWrqBirWdmBcmWelBdnWehBefWieBhdWrfBreWklBpgWpfBofWqfBoeWogBngWphBmfWnhBmgWmhBmeWkgBemWdhBchWbgBbhWddBdcWbfBbeWffBggWfbBdeWidBicWhcBhbWgcBibWhhBfiWejBgjWciBbiWbjBafWflBijWhkBhjWfjBgiWjqBjrWqpBnrWkjBfmWgmBlmWllBlbWkbBkcWldBkaWmbBla"
+  },
+  {
+    "id": "kifu_7",
+    "title": "世界戦7：白二連星 vs 黒・三々＋小目（柯潔 vs 申旻埈）（全265手）",
+    "tag": "白二連星 vs 三々＋小目",
+    "focusColor": "W",
+    "dt": "2022-05-31",
+    "pb": "Ke Jie",
+    "pw": "Shin Minjun",
+    "re": "B+R",
+    "desc": "黒が三々と小目で徹底的に実利を稼ぐ布石に対し、白二連星で広く構えて主導権を握る一局です。",
+    "movesStr": "BqcWdpBpqWddBccWcdBdcWedBfbWqoBnpWpkBqiWpdBpcWndBpeWpiBphWqhBrjWoiBrhWqgBpgWqjBriWqdBqfWocBrdWgcBnhWbdBgbWhcBbcWdjBcqWcpBdqWfqBeqWepBfrWgqBgrWhqBqpWmjBldWmfBmeWnfBneWoeBofWodBmcWqeBpfWreBobWnbBpbWlbBlcWleBmdWmbBjcWncBrcWjbBkeWhbBlfWfcBecWlpBfeWgfBgeWheBhfWhgBifWffBpoWieBkjWjhBjfWghBgkWikBdkWekBejWelBcjWdiBdlWbqBbrWciBbkWbjBemWflBckWbiBfnWcnBglWfjBfmWeiBdmWinBhnWioBimWjmBilWjlBjkWijBhoWipBfpWbmBbpWboBaqWdnBeoWgpBfoWdoBalWamBaoWanBcmWapBiqWjqBaoWebBdbWapBirWhpBaoWgaBeaWapBjnWknBaoWblBakWapBjoWkoBaoWacBabWapBkmWklBaoWmgBapWkgBlgWmhBlhWliBkiWjgBhiWiiBmkWniBigWihBhhWhjBggWgiBokWllBlkWolBnlWomBkhWpnBmmWnnBmnWmoBqkWpjBljWmiBqlWplBnoWooBppWqmBroWqnBohWrnBspWrlBrkWsmBskWslBopWonBsnWsoBhgWgjBsnWarBasWsoBfgWefBsnWnkBnjWsoBhdWrpBidWkcBkdWkbBegWdgBmpWloBdfWeeBjeWicBkfWadBlrWlqBmrWmqBnqWkrBhrWrrBor"
+  },
+  {
+    "id": "kifu_8",
+    "title": "世界戦8：白二連星 vs 黒・両三々（井山裕太 vs 申真諝）（全192手）",
+    "tag": "白二連星 vs 三々＋三々",
+    "focusColor": "W",
+    "dt": "2021-02-22",
+    "pb": "井山裕太",
+    "pw": "申真諝",
+    "re": "W+R",
+    "desc": "井山裕太（黒）の両三々に対し、申真諝（白）が二連星で真っ向勝負した注目局。実利と外勢の対比が明快です。",
+    "movesStr": "BqcWdpBqqWddBfqWcnBfcWcfBdqWcqBcrWeqBdrWerBcpWepBcoWbqBbrWbpBboWbnBdoWenBeoWfoBaqWdnBapWfpBfnWipBkqWppBqpWpoBorWkpBlpWkoBfmWdkBiqWjqBjrWjpBlrWhqBloWqkBqmWplBpmWomBolWnmBokWqiBlmWqoBonWpnBirWhnBhmWimBrmWrnBpiWqhBjmWnnBinWgnBilWgmBflWglBfkWhkBgkWhlBdiWeiBhjWikBehWfiBdjWejBgiWfhBdgWefBdfWdeBcgWbfBckWekBijWjkBegWfgBbgWclBbkWfeBgfWhgBjjWieBkkWknBbdWccBhcWjcBffWeeBheWifBhdWhhBjbWkbBkcWjdBibWlbBkdWleBdbWcbBkeWkfBjeWidBldWmdBlfWmeBjfWjgBkgWlcBkfWkhBmfWnfBmgWliBljWkiBkjWngBjhWmhBigWihBhfWjgBhoWgoBigWcjBciWjgBioWhpBigWbjBbiWjgBggWghBigWblBicWakBafWceBagWaiBabWaeBbeWchBadWbcBacWba"
+  }
+].map(k => ({ ...k, moves: k.movesStr.match(/.{3}/g) || [] }));
+
+const kifuState = {
+  list: [...NIRENSEI_KIFU_PRESETS],
+  currentIdx: 0,
+  step: 0,
+  boards: [],
+  moveNums: [],
+  captures: [], // [{B, W}] B = white stones captured by Black, W = black stones captured by White
+  mode: 'view', // 'view' | 'guess' | 'study'
+  showNumbers: false,
+  timer: null,
+  lastGuess: null, // {x, y, hit}
+  guessTotal: 0,
+  guessHits: 0,
+  studyHistory: [], // [{board, studyNums, lastXY, nextTurn, captures}]
+  studyCursor: 0,
+  studyTurn: 'B',
+  studyPending: null,
+  scoreOverlay: null
+};
+
+function playMoveWithCaptures(board, x, y, col) {
+  if (board[y][x] !== null) return null;
+  const nb = cloneBoard(board);
+  nb[y][x] = col;
+  const opp = col === 'B' ? 'W' : 'B';
+  const sz = nb.length;
+  let captured = 0;
+  for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && ny >= 0 && nx < sz && ny < sz && nb[ny][nx] === opp) {
+      const g = getGroup(nb, nx, ny);
+      if (g.libs === 0) {
+        captured += g.stones.length;
+        g.stones.forEach(([sx, sy]) => nb[sy][sx] = null);
+      }
+    }
+  }
+  if (getGroup(nb, x, y).libs === 0) return null;
+  return { board: nb, captured };
+}
+
+function clearKifuScore() {
+  if (kifuState.scoreOverlay) {
+    kifuState.scoreOverlay = null;
+    const btn = document.getElementById('btnKifuScore');
+    if (btn) btn.classList.remove('ok');
+  }
+}
+
+function estimateKifuScore(board, captures, komi = 6.5) {
+  const sz = 19;
+  // 1. Bouzy-style influence dilation (5) & erosion (13)
+  let inf = Array.from({ length: sz }, (_, y) =>
+    Array.from({ length: sz }, (_, x) => board[y][x] === 'B' ? 64 : (board[y][x] === 'W' ? -64 : 0))
+  );
+  for (let iter = 0; iter < 5; iter++) {
+    const next = inf.map(r => r.slice());
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        let pos = 0, neg = 0;
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+          if (inf[ny][nx] > 0) pos++;
+          else if (inf[ny][nx] < 0) neg++;
+        }
+        if (inf[y][x] >= 0 && neg === 0 && pos > 0) next[y][x] += pos;
+        else if (inf[y][x] <= 0 && pos === 0 && neg > 0) next[y][x] -= neg;
+      }
+    }
+    inf = next;
+  }
+  for (let iter = 0; iter < 13; iter++) {
+    const next = inf.map(r => r.slice());
+    for (let y = 0; y < sz; y++) {
+      for (let x = 0; x < sz; x++) {
+        if (board[y][x] !== null) continue;
+        if (inf[y][x] > 0) {
+          let nonPos = 0;
+          for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+            if (inf[ny][nx] <= 0) nonPos++;
+          }
+          next[y][x] = Math.max(0, inf[y][x] - nonPos);
+        } else if (inf[y][x] < 0) {
+          let nonNeg = 0;
+          for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+            if (inf[ny][nx] >= 0) nonNeg++;
+          }
+          next[y][x] = Math.min(0, inf[y][x] + nonNeg);
+        }
+      }
+    }
+    inf = next;
+  }
+
+  // 2. Exact enclosed empty regions flood-fill
+  const territory = Array.from({ length: sz }, () => Array(sz).fill(null));
+  const visited = Array.from({ length: sz }, () => Array(sz).fill(false));
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      if (board[y][x] !== null || visited[y][x]) continue;
+      const comp = [], stack = [[x, y]];
+      let touchB = false, touchW = false;
+      visited[y][x] = true;
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        comp.push([cx, cy]);
+        for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+          if (board[ny][nx] === 'B') touchB = true;
+          else if (board[ny][nx] === 'W') touchW = true;
+          else if (!visited[ny][nx]) { visited[ny][nx] = true; stack.push([nx, ny]); }
+        }
+      }
+      if (touchB && !touchW && comp.length < 180) {
+        for (const [cx, cy] of comp) territory[cy][cx] = 'B';
+      } else if (touchW && !touchB && comp.length < 180) {
+        for (const [cx, cy] of comp) territory[cy][cx] = 'W';
+      } else {
+        for (const [cx, cy] of comp) {
+          if (inf[cy][cx] >= 2) territory[cy][cx] = 'B';
+          else if (inf[cy][cx] <= -2) territory[cy][cx] = 'W';
+        }
+      }
+    }
+  }
+
+  // 3. Heuristic dead-stone detection (small low-liberty groups surrounded by opponent territory/stones)
+  const deadStones = new Set();
+  const seenGroup = Array.from({ length: sz }, () => Array(sz).fill(false));
+  let deadB = 0, deadW = 0;
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      const col = board[y][x];
+      if (!col || seenGroup[y][x]) continue;
+      const g = getGroup(board, x, y);
+      for (const [sx, sy] of g.stones) seenGroup[sy][sx] = true;
+      if (g.stones.length <= 3 && g.libs <= 2) {
+        const opp = col === 'B' ? 'W' : 'B';
+        let oppAround = 0, totalAround = 0;
+        for (const [sx, sy] of g.stones) {
+          for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+            const nx = sx + dx, ny = sy + dy;
+            if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+            if (board[ny][nx] === col) continue;
+            totalAround++;
+            if (board[ny][nx] === opp || territory[ny][nx] === opp) oppAround++;
+          }
+        }
+        if (totalAround > 0 && oppAround === totalAround) {
+          for (const [sx, sy] of g.stones) deadStones.add(sx + ',' + sy);
+          if (col === 'B') deadB += g.stones.length;
+          else deadW += g.stones.length;
+        }
+      }
+    }
+  }
+
+  let blackTerr = 0, whiteTerr = 0;
+  for (let y = 0; y < sz; y++) {
+    for (let x = 0; x < sz; x++) {
+      if (territory[y][x] === 'B') blackTerr++;
+      else if (territory[y][x] === 'W') whiteTerr++;
+    }
+  }
+  const capB = (captures && captures.B) || 0;
+  const capW = (captures && captures.W) || 0;
+  // Japanese rules: territory + captured prisoners + dead opponent stones * 2 (+ komi for White)
+  const blackTotal = blackTerr + capB + deadW * 2;
+  const whiteTotal = whiteTerr + capW + deadB * 2 + komi;
+  const diff = blackTotal - whiteTotal;
+  return { territory, deadStones, blackTerr, whiteTerr, capB, capW, deadB, deadW, komi, blackTotal, whiteTotal, diff };
+}
+
+function buildKifuBoards(kifu) {
+  const boards = [createBoard(19)];
+  const moveNums = [Array.from({ length: 19 }, () => Array(19).fill(0))];
+  const captures = [{ B: 0, W: 0 }];
+  let b = boards[0];
+  let mn = moveNums[0];
+  let cap = { B: 0, W: 0 };
+  for (let i = 0; i < kifu.moves.length; i++) {
+    const m = kifu.moves[i];
+    const col = m[0];
+    const x = m.charCodeAt(1) - 97, y = m.charCodeAt(2) - 97;
+    const res = playMoveWithCaptures(b, x, y, col);
+    if (!res) break;
+    const nb = res.board;
+    const ncap = { B: cap.B + (col === 'B' ? res.captured : 0), W: cap.W + (col === 'W' ? res.captured : 0) };
+    const nmn = mn.map(r => r.slice());
+    for (let ry = 0; ry < 19; ry++) for (let rx = 0; rx < 19; rx++) if (!nb[ry][rx]) nmn[ry][rx] = 0;
+    nmn[y][x] = i + 1;
+    boards.push(nb);
+    moveNums.push(nmn);
+    captures.push(ncap);
+    b = nb; mn = nmn; cap = ncap;
+  }
+  kifuState.boards = boards;
+  kifuState.moveNums = moveNums;
+  kifuState.captures = captures;
+}
+
+function populateKifuSelect() {
+  const sel = document.getElementById('kifuSelect');
+  sel.innerHTML = '';
+  kifuState.list.forEach((k, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = k.title;
+    sel.appendChild(opt);
+  });
+  sel.value = kifuState.currentIdx;
+}
+
+function resetKifuStudyFromCurrentStep() {
+  clearKifuScore();
+  const baseBoard = cloneBoard(kifuState.boards[kifuState.step] || createBoard(19));
+  const baseCap = kifuState.captures[kifuState.step] ? { ...kifuState.captures[kifuState.step] } : { B: 0, W: 0 };
+  const emptyStudyNums = Array.from({ length: 19 }, () => Array(19).fill(0));
+  const kifu = kifuState.list[kifuState.currentIdx];
+  let nextCol = kifuState.step % 2 === 0 ? 'B' : 'W';
+  if (kifu && kifu.moves[kifuState.step]) nextCol = kifu.moves[kifuState.step][0];
+  kifuState.studyHistory = [{ board: baseBoard, studyNums: emptyStudyNums, lastXY: null, nextTurn: nextCol, captures: baseCap }];
+  kifuState.studyCursor = 0;
+  kifuState.studyTurn = nextCol;
+  kifuState.studyPending = null;
+  const cf = document.getElementById('btnKifuStudyConfirm');
+  if (cf) cf.classList.add('hidden');
+  updateKifuStudyUI();
+}
+
+function setKifuStudyCursor(newCursor) {
+  clearKifuScore();
+  const maxCur = Math.max(0, kifuState.studyHistory.length - 1);
+  kifuState.studyCursor = Math.max(0, Math.min(maxCur, newCursor));
+  const curEntry = kifuState.studyHistory[kifuState.studyCursor];
+  if (curEntry) kifuState.studyTurn = curEntry.nextTurn;
+  kifuState.studyPending = null;
+  const cf = document.getElementById('btnKifuStudyConfirm');
+  if (cf) cf.classList.add('hidden');
+  updateKifuStudyUI();
+  drawKifuBoard();
+}
+
+function updateKifuStudyUI() {
+  const swapBtn = document.getElementById('btnKifuStudySwap');
+  if (swapBtn) swapBtn.textContent = '手番切替（次: ' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + '）';
+  updateKifuBadges();
+}
+
+function playKifuStudyMove(gx, gy) {
+  clearKifuScore();
+  const top = kifuState.studyHistory[kifuState.studyCursor];
+  if (!top || top.board[gy][gx] !== null) return;
+  const col = kifuState.studyTurn;
+  const res = playMoveWithCaptures(top.board, gx, gy, col);
+  if (!res) {
+    kifuState.studyPending = null;
+    document.getElementById('btnKifuStudyConfirm').classList.add('hidden');
+    setKifuStatus('そこは着手禁止点（自殺手）です。', 'err');
+    drawKifuBoard();
+    return;
+  }
+  const nb = res.board;
+  playStoneSound(res.captured);
+  const prevCap = top.captures || { B: 0, W: 0 };
+  const ncap = { B: prevCap.B + (col === 'B' ? res.captured : 0), W: prevCap.W + (col === 'W' ? res.captured : 0) };
+  // If rewound earlier, start new branch from current cursor
+  if (kifuState.studyCursor < kifuState.studyHistory.length - 1) {
+    kifuState.studyHistory = kifuState.studyHistory.slice(0, kifuState.studyCursor + 1);
+  }
+  const nsn = top.studyNums.map(r => r.slice());
+  for (let ry = 0; ry < 19; ry++) for (let rx = 0; rx < 19; rx++) if (!nb[ry][rx]) nsn[ry][rx] = 0;
+  nsn[gy][gx] = kifuState.studyCursor + 1;
+  const nextTurn = col === 'B' ? 'W' : 'B';
+  kifuState.studyHistory.push({ board: nb, studyNums: nsn, lastXY: [gx, gy], nextTurn, captures: ncap });
+  kifuState.studyCursor = kifuState.studyHistory.length - 1;
+  kifuState.studyTurn = nextTurn;
+  kifuState.studyPending = null;
+  document.getElementById('btnKifuStudyConfirm').classList.add('hidden');
+  updateKifuStudyUI();
+  setKifuStatus('変化研究（' + kifuState.step + '手目から+' + kifuState.studyCursor + '手）：' + (col === 'B' ? '黒' : '白') + 'を着手（次は' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + '）。', '');
+  drawKifuBoard();
+}
+
+function loadKifuGame(idx) {
+  stopKifuAuto();
+  clearKifuScore();
+  kifuState.currentIdx = idx;
+  const k = kifuState.list[idx];
+  buildKifuBoards(k);
+  kifuState.step = 0;
+  kifuState.lastGuess = null;
+  kifuState.guessTotal = 0;
+  kifuState.guessHits = 0;
+  document.getElementById('kifuTitle').textContent = k.title;
+  document.getElementById('kifuPlayers').textContent = (k.dt ? k.dt + ' ｜ ' : '') + '黒: ' + k.pb + ' ／ 白: ' + k.pw + (k.re ? '（' + k.re + '）' : '');
+  document.getElementById('kifuTag').textContent = k.tag;
+  const slider = document.getElementById('kifuSlider');
+  slider.max = kifuState.boards.length - 1;
+  slider.value = 0;
+  if (kifuState.mode === 'guess') {
+    kifuState.step = Math.min(4, kifuState.boards.length - 1);
+    slider.value = kifuState.step;
+    setKifuStatus('次の一手予想モード：盤面をタップして次のプロの手を予想してください（最初の4手＝両者の布石からスタート）。', '');
+  } else if (kifuState.mode === 'study') {
+    resetKifuStudyFromCurrentStep();
+    setKifuStatus('変化研究モード：盤面をタップして黒白の石を自由に置いて変化を検討できます。', '');
+  } else {
+    setKifuStatus(k.desc, '');
+  }
+  updateKifuBadges();
+  drawKifuBoard();
+}
+
+function setKifuStatus(msg, cls) {
+  const el = document.getElementById('kifuStatus');
+  el.textContent = msg;
+  el.className = 'status-box' + (cls ? ' ' + cls : '');
+}
+
+function updateKifuBadges() {
+  const slider = document.getElementById('kifuSlider');
+  const maxStep = kifuState.boards.length - 1;
+  if (kifuState.mode === 'study') {
+    const maxStudy = Math.max(0, kifuState.studyHistory.length - 1);
+    document.getElementById('kifuMoveBadge').textContent = kifuState.step + '手 + 研究 ' + kifuState.studyCursor + '/' + maxStudy + '手';
+    slider.max = maxStudy;
+    slider.value = kifuState.studyCursor;
+  } else {
+    document.getElementById('kifuMoveBadge').textContent = kifuState.step + ' / ' + maxStep + '手';
+    slider.max = maxStep;
+    slider.value = kifuState.step;
+  }
+}
+
+function setKifuStep(newStep) {
+  clearKifuScore();
+  const maxStep = kifuState.boards.length - 1;
+  kifuState.step = Math.max(0, Math.min(maxStep, newStep));
+  kifuState.lastGuess = null;
+  if (kifuState.mode === 'study') {
+    resetKifuStudyFromCurrentStep();
+    setKifuStatus('変化研究モード（' + kifuState.step + '手目から分岐）：盤面をタップして変化を試せます（次: ' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + '）。', '');
+  }
+  updateKifuBadges();
+  drawKifuBoard();
+}
+
+function stopKifuAuto() {
+  if (kifuState.timer) {
+    clearInterval(kifuState.timer);
+    kifuState.timer = null;
+  }
+  const btn = document.getElementById('btnKifuPlay');
+  if (btn) btn.textContent = '▶ 自動';
+}
+
+function toggleKifuAuto() {
+  if (kifuState.timer) { stopKifuAuto(); return; }
+  const isStudy = kifuState.mode === 'study';
+  const maxVal = isStudy ? (kifuState.studyHistory.length - 1) : (kifuState.boards.length - 1);
+  if (maxVal <= 0) return;
+  if (isStudy) {
+    if (kifuState.studyCursor >= maxVal) setKifuStudyCursor(0);
+  } else {
+    if (kifuState.step >= maxVal) setKifuStep(0);
+  }
+  const speed = parseInt(document.getElementById('kifuSpeed').value, 10) || 800;
+  document.getElementById('btnKifuPlay').textContent = '⏸ 停止';
+  kifuState.timer = setInterval(() => {
+    if (kifuState.mode === 'study') {
+      if (kifuState.studyCursor >= kifuState.studyHistory.length - 1) { stopKifuAuto(); return; }
+      playStoneSound();
+      setKifuStudyCursor(kifuState.studyCursor + 1);
+    } else {
+      if (kifuState.step >= kifuState.boards.length - 1) { stopKifuAuto(); return; }
+      playStoneSound();
+      setKifuStep(kifuState.step + 1);
+    }
+  }, speed);
+}
+
+function drawKifuBoard() {
+  const canvas = document.getElementById('kifuCanvas');
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const pad = W * 0.05;
+  const cell = (W - pad * 2) / 18;
+
+  ctx.fillStyle = '#dcb35c';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#2d2314';
+  for (let i = 0; i < 19; i++) {
+    const p = pad + i * cell;
+    ctx.lineWidth = (i === 0 || i === 18) ? 1.8 : 0.85;
+    ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, pad + 18 * cell); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(pad + 18 * cell, p); ctx.stroke();
+  }
+  ctx.fillStyle = '#2d2314';
+  for (const sx of [3, 9, 15]) {
+    for (const sy of [3, 9, 15]) {
+      ctx.beginPath();
+      ctx.arc(pad + sx * cell, pad + sy * cell, Math.max(2, cell * 0.13), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const inStudy = kifuState.mode === 'study' && kifuState.studyHistory.length > 0;
+  const studyTop = inStudy ? kifuState.studyHistory[kifuState.studyCursor] : null;
+  const board = studyTop ? studyTop.board : (kifuState.boards[kifuState.step] || createBoard(19));
+  const mnums = kifuState.moveNums[kifuState.step] || [];
+  const snums = studyTop ? studyTop.studyNums : null;
+  const kifu = kifuState.list[kifuState.currentIdx];
+  let lastXY = null;
+  if (studyTop && studyTop.lastXY) {
+    lastXY = studyTop.lastXY;
+  } else if (kifuState.step > 0 && kifu && kifu.moves[kifuState.step - 1]) {
+    const lm = kifu.moves[kifuState.step - 1];
+    lastXY = [lm.charCodeAt(1) - 97, lm.charCodeAt(2) - 97];
+  }
+  const r = cell * 0.46;
+
+  for (let y = 0; y < 19; y++) {
+    for (let x = 0; x < 19; x++) {
+      const st = board[y][x];
+      if (!st) continue;
+      const cx = pad + x * cell, cy = pad + y * cell;
+      const sNum = snums && snums[y] ? snums[y][x] : 0;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      if (st === 'B') {
+        ctx.fillStyle = '#18191d'; ctx.fill();
+        ctx.strokeStyle = sNum ? '#4c8bf5' : '#000'; ctx.lineWidth = sNum ? 1.6 : 0.8; ctx.stroke();
+      } else {
+        ctx.fillStyle = '#f6f6f2'; ctx.fill();
+        ctx.strokeStyle = sNum ? '#4c8bf5' : '#888'; ctx.lineWidth = sNum ? 1.6 : 0.8; ctx.stroke();
+      }
+      if (sNum) {
+        ctx.fillStyle = st === 'B' ? '#7eb2ff' : '#1b5fd1';
+        ctx.font = 'bold ' + Math.max(8, Math.floor(cell * 0.46)) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(sNum), cx, cy + 0.5);
+      } else if (kifuState.showNumbers && mnums[y] && mnums[y][x]) {
+        ctx.fillStyle = st === 'B' ? '#fff' : '#111';
+        ctx.font = 'bold ' + Math.max(8, Math.floor(cell * 0.46)) + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(mnums[y][x]), cx, cy + 0.5);
+      } else if (lastXY && lastXY[0] === x && lastXY[1] === y) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.38, 0, Math.PI * 2);
+        ctx.strokeStyle = kifuState.lastGuess ? '#2ecc71' : (st === 'B' ? '#fff' : '#111');
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  }
+
+  if (inStudy && kifuState.studyPending) {
+    const [px, py] = kifuState.studyPending;
+    const cx = pad + px * cell, cy = pad + py * cell;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(76, 139, 245, 0.85)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx, pad); ctx.lineTo(cx, pad + 18 * cell);
+    ctx.moveTo(pad, cy); ctx.lineTo(pad + 18 * cell, cy);
+    ctx.stroke();
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = kifuState.studyTurn === 'B' ? '#18191d' : '#ffffff';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (kifuState.scoreOverlay) {
+    const sc = kifuState.scoreOverlay;
+    const sq = Math.max(5, cell * 0.36);
+    for (let y = 0; y < 19; y++) {
+      for (let x = 0; x < 19; x++) {
+        const cx = pad + x * cell, cy = pad + y * cell;
+        const t = sc.territory[y][x];
+        if (t && board[y][x] === null) {
+          ctx.fillStyle = t === 'B' ? '#141519' : '#ffffff';
+          ctx.fillRect(cx - sq / 2, cy - sq / 2, sq, sq);
+          ctx.strokeStyle = t === 'B' ? 'rgba(255,255,255,0.6)' : 'rgba(20,20,20,0.65)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx - sq / 2, cy - sq / 2, sq, sq);
+        }
+        if (sc.deadStones.has(x + ',' + y) && board[y][x] !== null) {
+          const deadCol = board[y][x];
+          const oppCol = deadCol === 'B' ? 'W' : 'B';
+          ctx.fillStyle = oppCol === 'B' ? '#141519' : '#ffffff';
+          ctx.fillRect(cx - sq / 2, cy - sq / 2, sq, sq);
+          ctx.strokeStyle = '#e74c3c';
+          ctx.lineWidth = 1.8;
+          const cr = r * 0.52;
+          ctx.beginPath();
+          ctx.moveTo(cx - cr, cy - cr); ctx.lineTo(cx + cr, cy + cr);
+          ctx.moveTo(cx + cr, cy - cr); ctx.lineTo(cx - cr, cy + cr);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  if (kifuState.lastGuess && !kifuState.lastGuess.hit) {
+    const gx = pad + kifuState.lastGuess.x * cell, gy = pad + kifuState.lastGuess.y * cell;
+    ctx.beginPath();
+    ctx.arc(gx, gy, r * 0.65, 0, Math.PI * 2);
+    ctx.strokeStyle = '#4c8bf5';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+}
+
+document.getElementById('kifuCanvas').addEventListener('pointerdown', (e) => {
+  if (kifuState.mode !== 'guess' && kifuState.mode !== 'study') return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pad = rect.width * 0.05;
+  const cell = (rect.width - pad * 2) / 18;
+  const gx = Math.round((e.clientX - rect.left - pad) / cell);
+  const gy = Math.round((e.clientY - rect.top - pad) / cell);
+  if (gx < 0 || gx > 18 || gy < 0 || gy > 18) return;
+
+  if (kifuState.mode === 'study') {
+    const top = kifuState.studyHistory[kifuState.studyCursor];
+    if (!top || top.board[gy][gx] !== null) return;
+    if (!state.settings.twoStep) {
+      playKifuStudyMove(gx, gy);
+      return;
+    }
+    if (kifuState.studyPending && kifuState.studyPending[0] === gx && kifuState.studyPending[1] === gy) {
+      playKifuStudyMove(gx, gy);
+    } else {
+      kifuState.studyPending = [gx, gy];
+      document.getElementById('btnKifuStudyConfirm').classList.remove('hidden');
+      drawKifuBoard();
+    }
+    return;
+  }
+
+  if (kifuState.step >= kifuState.boards.length - 1) return;
+  const curBoard = kifuState.boards[kifuState.step];
+  if (curBoard[gy][gx] !== null) return;
+
+  const kifu = kifuState.list[kifuState.currentIdx];
+  clearKifuScore();
+  const nextMove = kifu.moves[kifuState.step];
+  const px = nextMove.charCodeAt(1) - 97, py = nextMove.charCodeAt(2) - 97;
+  kifuState.guessTotal++;
+  const hit = (gx === px && gy === py);
+  if (hit) kifuState.guessHits++;
+  kifuState.step++;
+  playStoneSound();
+  kifuState.lastGuess = { x: gx, y: gy, hit };
+  updateKifuBadges();
+  drawKifuBoard();
+  const rate = Math.round((kifuState.guessHits / kifuState.guessTotal) * 100);
+  if (hit) {
+    setKifuStatus('的中！プロと同じ一手です（的中率: ' + kifuState.guessHits + '/' + kifuState.guessTotal + '・' + rate + '%）。', 'ok');
+  } else {
+    setKifuStatus('プロの実戦手は緑丸、あなたの予想は青丸でした（的中率: ' + kifuState.guessHits + '/' + kifuState.guessTotal + '・' + rate + '%）。', '');
+  }
+});
+
+function navKifu(action, val) {
+  stopKifuAuto();
+  if (kifuState.mode === 'study') {
+    const maxCur = Math.max(0, kifuState.studyHistory.length - 1);
+    if (action === 'set') setKifuStudyCursor(val);
+    else if (action === 'start') setKifuStudyCursor(0);
+    else if (action === 'prev') setKifuStudyCursor(kifuState.studyCursor - 1);
+    else if (action === 'next') { if (kifuState.studyCursor < maxCur) playStoneSound(); setKifuStudyCursor(kifuState.studyCursor + 1); }
+    else if (action === 'next10') setKifuStudyCursor(kifuState.studyCursor + 10);
+    else if (action === 'end') setKifuStudyCursor(maxCur);
+    setKifuStatus('変化研究（' + kifuState.step + '手目から+' + kifuState.studyCursor + '/' + maxCur + '手・次: ' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + '）。', '');
+    return;
+  }
+  if (action === 'set') setKifuStep(val);
+  else if (action === 'start') setKifuStep(0);
+  else if (action === 'prev') setKifuStep(kifuState.step - 1);
+  else if (action === 'next') { if (kifuState.step < kifuState.boards.length - 1) playStoneSound(); setKifuStep(kifuState.step + 1); }
+  else if (action === 'next10') setKifuStep(kifuState.step + 10);
+  else if (action === 'end') setKifuStep(kifuState.boards.length - 1);
+}
+document.getElementById('kifuSelect').addEventListener('change', (e) => loadKifuGame(parseInt(e.target.value, 10)));
+document.getElementById('kifuSlider').addEventListener('input', (e) => navKifu('set', parseInt(e.target.value, 10)));
+document.getElementById('btnKifuStart').addEventListener('click', () => navKifu('start'));
+document.getElementById('btnKifuPrev').addEventListener('click', () => navKifu('prev'));
+document.getElementById('btnKifuNext').addEventListener('click', () => navKifu('next'));
+document.getElementById('btnKifuNext10').addEventListener('click', () => navKifu('next10'));
+document.getElementById('btnKifuEnd').addEventListener('click', () => navKifu('end'));
+document.getElementById('btnKifuPlay').addEventListener('click', toggleKifuAuto);
+document.getElementById('optKifuNumbers').addEventListener('change', (e) => { kifuState.showNumbers = e.target.checked; drawKifuBoard(); });
+function setKifuModeUI(mode) {
+  kifuState.mode = mode;
+  document.getElementById('btnKifuModeView').classList.toggle('primary', mode === 'view');
+  document.getElementById('btnKifuModeGuess').classList.toggle('primary', mode === 'guess');
+  document.getElementById('btnKifuModeStudy').classList.toggle('primary', mode === 'study');
+  document.getElementById('kifuStudyBar').classList.toggle('hidden', mode !== 'study');
+}
+function applyKifuMode(mode, pushNav = true) {
+  clearKifuScore();
+  setKifuModeUI(mode);
+  if (mode === 'view') {
+    kifuState.lastGuess = null;
+    kifuState.studyPending = null;
+    updateKifuBadges();
+    setKifuStatus(kifuState.list[kifuState.currentIdx].desc, '');
+  } else if (mode === 'guess') {
+    stopKifuAuto();
+    kifuState.studyPending = null;
+    if (kifuState.step < 4) setKifuStep(Math.min(4, kifuState.boards.length - 1));
+    else updateKifuBadges();
+    setKifuStatus('次の一手予想モード：盤面をタップして次の手を予想してください。', '');
+  } else if (mode === 'study') {
+    stopKifuAuto();
+    kifuState.lastGuess = null;
+    resetKifuStudyFromCurrentStep();
+    setKifuStatus('変化研究モード（' + kifuState.step + '手目から分岐）：盤面をタップして黒白の石を自由に置けます（青枠の石が研究手です）。', '');
+  }
+  drawKifuBoard();
+  if (pushNav) pushAppHistory();
+}
+document.getElementById('btnKifuModeView').addEventListener('click', () => applyKifuMode('view'));
+document.getElementById('btnKifuModeGuess').addEventListener('click', () => applyKifuMode('guess'));
+document.getElementById('btnKifuModeStudy').addEventListener('click', () => applyKifuMode('study'));
+document.getElementById('btnKifuStudyConfirm').addEventListener('click', () => {
+  if (kifuState.studyPending) playKifuStudyMove(kifuState.studyPending[0], kifuState.studyPending[1]);
+});
+document.getElementById('btnKifuScore').addEventListener('click', () => {
+  stopKifuAuto();
+  if (kifuState.scoreOverlay) {
+    clearKifuScore();
+    const k = kifuState.list[kifuState.currentIdx];
+    setKifuStatus(kifuState.mode === 'study'
+      ? ('変化研究（' + kifuState.step + '手目から+' + kifuState.studyCursor + '手・次: ' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + '）。')
+      : k.desc, '');
+    drawKifuBoard();
+    return;
+  }
+  const inStudy = kifuState.mode === 'study' && kifuState.studyHistory.length > 0;
+  const board = inStudy ? kifuState.studyHistory[kifuState.studyCursor].board : (kifuState.boards[kifuState.step] || createBoard(19));
+  const caps = inStudy ? kifuState.studyHistory[kifuState.studyCursor].captures : (kifuState.captures[kifuState.step] || { B: 0, W: 0 });
+  const sc = estimateKifuScore(board, caps, 6.5);
+  kifuState.scoreOverlay = sc;
+  document.getElementById('btnKifuScore').classList.add('ok');
+  const leadTxt = sc.diff > 0
+    ? ('黒 ' + sc.diff.toFixed(1) + '目 優勢')
+    : (sc.diff < 0 ? ('白 ' + Math.abs(sc.diff).toFixed(1) + '目 優勢') : '互角');
+  const deadTxt = (sc.deadW > 0 || sc.deadB > 0)
+    ? ('｜死に石想定: 白' + sc.deadW + '・黒' + sc.deadB)
+    : '';
+  setKifuStatus(
+    '【形勢目安（コミ6.5）】' + leadTxt + '（黒 ' + sc.blackTotal.toFixed(1) + '目 vs 白 ' + sc.whiteTotal.toFixed(1) + '目）' +
+    '｜黒：地' + sc.blackTerr + '＋アゲハマ' + sc.capB +
+    '／白：地' + sc.whiteTerr + '＋アゲハマ' + sc.capW + '＋コミ6.5' + deadTxt +
+    ' ※■黒地 □白地 ×死に石想定（次の操作で消えます）',
+    'ok'
+  );
+  drawKifuBoard();
+});
+document.getElementById('btnKifuStudySwap').addEventListener('click', () => {
+  if (kifuState.mode !== 'study') return;
+  clearKifuScore();
+  kifuState.studyTurn = kifuState.studyTurn === 'B' ? 'W' : 'B';
+  kifuState.studyPending = null;
+  document.getElementById('btnKifuStudyConfirm').classList.add('hidden');
+  updateKifuStudyUI();
+  setKifuStatus('変化研究の手番を' + (kifuState.studyTurn === 'B' ? '黒番' : '白番') + 'に切り替えました。', '');
+  drawKifuBoard();
+});
+document.getElementById('btnKifuStudyReset').addEventListener('click', () => {
+  if (kifuState.mode !== 'study') return;
+  resetKifuStudyFromCurrentStep();
+  setKifuStatus('元の局面（' + kifuState.step + '手目）に戻しました。別の変化を試せます。', '');
+  drawKifuBoard();
+});
+document.getElementById('btnImportKifu').addEventListener('click', () => document.getElementById('kifuFileInput').click());
+document.getElementById('kifuFileInput').addEventListener('change', async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const txt = await f.text();
+  const games = splitSgfGames(txt);
+  if (!games.length) { alert('有効なSGFファイルではありません。'); return; }
+  const tree = parseSgfTree(games[0]);
+  const moves = [];
+  let node = tree;
+  while (node.children.length) {
+    node = node.children[0];
+    if (node.props.B && node.props.B[0] && node.props.B[0].length === 2) moves.push('B' + node.props.B[0]);
+    else if (node.props.W && node.props.W[0] && node.props.W[0].length === 2) moves.push('W' + node.props.W[0]);
+  }
+  if (!moves.length) { alert('着手手順が見つかりませんでした。'); return; }
+  kifuState.list.push({
+    id: 'user_' + Date.now(),
+    title: '自戦譜：' + ((tree.props.GN && tree.props.GN[0]) || f.name.replace(/\.sgf$/i, '')),
+    tag: '自戦SGF',
+    focusColor: 'B',
+    dt: (tree.props.DT && tree.props.DT[0]) || '',
+    pb: (tree.props.PB && tree.props.PB[0]) || '黒',
+    pw: (tree.props.PW && tree.props.PW[0]) || '白',
+    desc: '読み込んだ自戦SGF（全' + moves.length + '手）です。1手ずつ振り返りできます。',
+    moves
+  });
+  populateKifuSelect();
+  loadKifuGame(kifuState.list.length - 1);
+  e.target.value = '';
+});
+
+// --- Android / Browser Back Button In-App History ---
+function getAppNavState() {
+  const modal = modalImport.classList.contains('open')
+    ? 'import'
+    : (modalSettings.classList.contains('open') ? 'settings' : null);
+  return {
+    app: 'go_trainer',
+    tab: currentTab,
+    modal,
+    problemId: state.currentProblemId,
+    studyMode: state.studyMode,
+    kifuIdx: kifuState.currentIdx,
+    kifuMode: kifuState.mode
+  };
+}
+
+function pushAppHistory() {
+  if (isRestoringHistory) return;
+  const next = getAppNavState();
+  const cur = history.state;
+  if (cur && cur.app === 'go_trainer' &&
+      cur.tab === next.tab &&
+      cur.modal === next.modal &&
+      cur.problemId === next.problemId &&
+      cur.studyMode === next.studyMode &&
+      cur.kifuIdx === next.kifuIdx &&
+      cur.kifuMode === next.kifuMode) {
+    return;
+  }
+  history.pushState(next, '', '#' + next.tab);
+}
+
+window.addEventListener('popstate', (e) => {
+  const s = e.state;
+  if (!s || s.app !== 'go_trainer') return;
+  isRestoringHistory = true;
+  try {
+    if (modalSettings.classList.contains('open') && s.modal !== 'settings') {
+      saveSettingsFromModal();
+    }
+    modalImport.classList.toggle('open', s.modal === 'import');
+    modalSettings.classList.toggle('open', s.modal === 'settings');
+    if (s.tab && s.tab !== currentTab) {
+      switchTab(s.tab, false);
+    }
+    if (s.tab === 'study') {
+      if (s.problemId && s.problemId !== state.currentProblemId && state.problems.some(p => p.id === s.problemId)) {
+        startProblem(s.problemId, false, false);
+      }
+      if (s.studyMode === 'study' && state.studyMode !== 'study') enterStudyBranchMode(state.userColor, false);
+      else if (s.studyMode !== 'study' && state.studyMode === 'study') exitStudyBranchMode(false);
+    }
+    if (s.tab === 'kifu') {
+      if (typeof s.kifuIdx === 'number' && s.kifuIdx !== kifuState.currentIdx && kifuState.list[s.kifuIdx]) {
+        document.getElementById('kifuSelect').value = s.kifuIdx;
+        loadKifuGame(s.kifuIdx);
+      }
+      if (s.kifuMode && s.kifuMode !== kifuState.mode) {
+        applyKifuMode(s.kifuMode, false);
+      }
+    }
+  } finally {
+    isRestoringHistory = false;
+  }
+});
+
+// --- Register Service Worker (PWA) ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+// Init
+loadData();
+renderUI();
+populateKifuSelect();
+loadKifuGame(0);
+history.replaceState(getAppNavState(), '', '#study');
+</script>
+</body>
+</html>
