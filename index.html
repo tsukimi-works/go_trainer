@@ -399,12 +399,17 @@
       </div>
     </div>
     <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
-      <button id="btnExportJson">学習データをJSONでバックアップ</button>
+      <button class="primary" id="btnCopyResumeUrl">続きURLをコピー（PC⇔スマホ引き継ぎ）</button>
+      <div style="display:flex;gap:6px;">
+        <input type="text" id="resumeCodeInput" placeholder="続きURL／コードを貼り付けて再開" style="flex:1;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 9px;font-size:12px;">
+        <button id="btnApplyResume">再開</button>
+      </div>
+      <button id="btnExportJson" style="margin-top:4px;">学習データをJSONでバックアップ</button>
       <label style="font-size:12px;color:var(--muted);margin-top:4px;">JSONバックアップから復元</label>
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
       <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v22（棋譜並べ手数・前回問題の自動記憶＆再開対応）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v23（PC⇔スマホ 続きURL／コード引き継ぎ対応）</div>
     </div>
   </div>
 </div>
@@ -2758,12 +2763,97 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// --- Lightweight PC <-> Mobile Resume URL / Code ---
+function buildResumeUrl() {
+  const params = new URLSearchParams();
+  const k = kifuState.list[kifuState.currentIdx];
+  if (k && !String(k.id).startsWith('user_')) {
+    params.set('k', k.id);
+    params.set('s', String(kifuState.step));
+  }
+  const curProb = state.problems.find(p => p.id === state.currentProblemId);
+  if (curProb) {
+    const shortKey = curProb.title.includes('：') ? curProb.title.split('：')[0] : curProb.title;
+    params.set('p', shortKey);
+  }
+  params.set('t', currentTab === 'kifu' ? 'kifu' : 'study');
+  return location.origin + location.pathname + '?' + params.toString();
+}
+
+function applyResumeParams(rawInput, fromUrl = false) {
+  if (!rawInput) return false;
+  let qs = rawInput.trim();
+  const qIdx = qs.indexOf('?');
+  if (qIdx !== -1) qs = qs.slice(qIdx + 1);
+  const hIdx = qs.indexOf('#');
+  if (hIdx !== -1) qs = qs.slice(0, hIdx);
+  const params = new URLSearchParams(qs);
+  const kId = params.get('k');
+  const sNum = parseInt(params.get('s') || '0', 10);
+  const pKey = params.get('p');
+  const tab = params.get('t');
+  if (!kId && !pKey) return false;
+
+  if (kId) {
+    const kIdx = kifuState.list.findIndex(x => x.id === kId);
+    if (kIdx !== -1) {
+      loadKifuGame(kIdx, false);
+      document.getElementById('kifuSelect').value = kIdx;
+      setKifuStep(isNaN(sNum) ? 0 : sNum, true);
+    }
+  }
+  if (pKey) {
+    let target = state.problems.find(x => x.title === pKey || x.title.startsWith(pKey + '：'));
+    if (!target) {
+      if (pKey.startsWith('現代定石')) importSgfString(MODERN_JOSEKI_SGF, '定石', true);
+      else if (pKey.startsWith('手筋')) importSgfString(TESUJI_SGF, '手筋', true);
+      else if (pKey.startsWith('死活')) importSgfString(TSUMEGO_SGF, '死活', true);
+      target = state.problems.find(x => x.title === pKey || x.title.startsWith(pKey + '：'));
+    }
+    if (target) {
+      startProblem(target.id, false, false);
+      renderList();
+    }
+  }
+  if (tab === 'kifu' || tab === 'study') switchTab(tab, false);
+  if (fromUrl) {
+    history.replaceState(getAppNavState(), '', location.pathname + '#' + currentTab);
+  }
+  return true;
+}
+
+document.getElementById('btnCopyResumeUrl').addEventListener('click', async () => {
+  const url = buildResumeUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    alert('続きURLをコピーしました。別端末で開くか、設定画面に貼り付けて再開できます。\n\n' + url);
+  } catch (e) {
+    prompt('以下の続きURLをコピーしてください：', url);
+  }
+});
+document.getElementById('btnApplyResume').addEventListener('click', () => {
+  const val = document.getElementById('resumeCodeInput').value.trim();
+  if (!val) return;
+  if (applyResumeParams(val, false)) {
+    document.getElementById('resumeCodeInput').value = '';
+    saveSettingsFromModal();
+    if (history.state && history.state.modal === 'settings') history.back();
+    else modalSettings.classList.remove('open');
+    alert('続きの位置を復元しました。');
+  } else {
+    alert('有効な続きURL／コードではありません。');
+  }
+});
+
 // Init
 loadData();
 renderUI();
 populateKifuSelect();
 restoreLastKifuProgress();
-history.replaceState(getAppNavState(), '', '#study');
+if (location.search) {
+  applyResumeParams(location.search, true);
+}
+history.replaceState(getAppNavState(), '', location.pathname + '#' + currentTab);
 </script>
 </body>
 </html>
