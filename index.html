@@ -403,7 +403,7 @@
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
       <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v19（実録音・乾いた碁石音5パターン＋アゲハマ音）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v20（キーボード矢印キー操作対応）</div>
     </div>
   </div>
 </div>
@@ -2624,6 +2624,52 @@ window.addEventListener('popstate', (e) => {
     }
   } finally {
     isRestoringHistory = false;
+  }
+});
+
+// --- Keyboard Arrow Key Navigation (Desktop / Web Browser) ---
+window.addEventListener('keydown', (e) => {
+  if (modalImport.classList.contains('open') || modalSettings.classList.contains('open')) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const key = e.key;
+  if (currentTab === 'kifu') {
+    if (key === 'ArrowRight') { e.preventDefault(); navKifu('next'); }
+    else if (key === 'ArrowLeft') { e.preventDefault(); navKifu('prev'); }
+    else if (key === 'ArrowDown') { e.preventDefault(); navKifu('next10'); }
+    else if (key === 'ArrowUp') {
+      e.preventDefault();
+      stopKifuAuto();
+      if (kifuState.mode === 'study') setKifuStudyCursor(kifuState.studyCursor - 10);
+      else setKifuStep(kifuState.step - 10);
+    }
+    else if (key === 'Home') { e.preventDefault(); navKifu('start'); }
+    else if (key === 'End') { e.preventDefault(); navKifu('end'); }
+    else if (key === ' ') { e.preventDefault(); toggleKifuAuto(); }
+    return;
+  }
+
+  if (currentTab === 'study' && state.tree) {
+    if (state.studyMode === 'study') {
+      if (key === 'ArrowRight') { e.preventDefault(); document.getElementById('btnStudyBranchNext').click(); }
+      else if (key === 'ArrowLeft') { e.preventDefault(); document.getElementById('btnStudyBranchPrev').click(); }
+      else if (key === 'ArrowDown') { e.preventDefault(); document.getElementById('btnStudyBranchNext10').click(); }
+      else if (key === 'ArrowUp') { e.preventDefault(); stopStudyBranchAuto(); setStudyBranchCursor(state.branchCursor - 10); }
+      else if (key === 'Home') { e.preventDefault(); document.getElementById('btnStudyBranchStart').click(); }
+      else if (key === 'End') { e.preventDefault(); document.getElementById('btnStudyBranchEnd').click(); }
+      else if (key === ' ') { e.preventDefault(); document.getElementById('btnStudyBranchPlay').click(); }
+    } else {
+      if (key === 'ArrowLeft') { e.preventDefault(); document.getElementById('btnUndo').click(); }
+      else if (key === 'ArrowRight') {
+        e.preventDefault();
+        if (!state.solved && state.currentNode && state.currentNode.children.length) {
+          const m = getNodeMove(state.currentNode.children[0]);
+          if (m && m.col === state.userColor) attemptMove(m.x, m.y);
+        }
+      }
+    }
   }
 });
 
