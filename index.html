@@ -94,6 +94,19 @@
     background: var(--panel); border: 1px solid var(--border);
     font-size: 13px; line-height: 1.5; min-height: 46px;
   }
+  #statusBox {
+    font-size: 15px; line-height: 1.65; padding: 12px 14px;
+    color: #f5f7fa; border-left: 4px solid var(--accent);
+  }
+  #statusBox.ok { border-left-color: var(--ok); }
+  #statusBox.err { border-left-color: var(--err); }
+  .status-turn-pill {
+    display: inline-block; vertical-align: baseline;
+    font-size: 13px; font-weight: 700; padding: 2px 9px;
+    border-radius: 999px; margin-right: 7px; letter-spacing: 0.02em;
+  }
+  .status-turn-pill.turn-b { background: #14161b; color: #fff; border: 1px solid #5a6275; }
+  .status-turn-pill.turn-w { background: #f3f4f7; color: #111; border: 1px solid #cfd4de; }
   .status-box.ok { border-color: var(--ok); background: rgba(46, 204, 113, 0.1); }
   .status-box.err { border-color: var(--err); background: rgba(231, 76, 60, 0.1); }
 
@@ -408,7 +421,7 @@
       <label style="font-size:12px;color:var(--muted);margin-top:4px;">JSONバックアップから復元</label>
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:2px;">アプリ版数: v25（問題説明欄を碁盤の上に配置）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:2px;">アプリ版数: v26（問題文の視認性向上・手番明記）</div>
       <details style="margin-top:18px;padding-top:12px;border-top:1px dashed var(--border);">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer;user-select:none;">危険な操作（データ初期化）</summary>
         <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
@@ -1049,7 +1062,20 @@ function playStudyBranchMove(x, y) {
 
 function setStatus(msg, cls) {
   const el = document.getElementById('statusBox');
-  el.textContent = msg;
+  el.innerHTML = '';
+  if (state.tree) {
+    let col = state.studyMode === 'study' ? state.freeTurn : state.userColor;
+    if (state.studyMode !== 'study' && !state.solved && state.currentNode && state.currentNode.children.length) {
+      const nm = getNodeMove(state.currentNode.children[0]);
+      if (nm) col = nm.col;
+    }
+    const pill = document.createElement('span');
+    pill.className = 'status-turn-pill ' + (col === 'B' ? 'turn-b' : 'turn-w');
+    const prefix = state.studyMode === 'study' ? '研究・' : '';
+    pill.textContent = (col === 'B' ? '⚫ ' : '⚪ ') + prefix + (col === 'B' ? '黒番' : '白番');
+    el.appendChild(pill);
+  }
+  el.appendChild(document.createTextNode(msg));
   el.className = 'status-box' + (cls ? ' ' + cls : '');
 }
 
