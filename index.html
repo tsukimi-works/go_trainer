@@ -408,8 +408,14 @@
       <label style="font-size:12px;color:var(--muted);margin-top:4px;">JSONバックアップから復元</label>
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
-      <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v23（PC⇔スマホ 続きURL／コード引き継ぎ対応）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:2px;">アプリ版数: v24（設定画面の誤操作防止レイアウト）</div>
+      <details style="margin-top:18px;padding-top:12px;border-top:1px dashed var(--border);">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer;user-select:none;">危険な操作（データ初期化）</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:11px;color:var(--muted);">登録済みの問題と復習履歴をすべて消去します。必要な場合は先にJSONバックアップを取ってください。</div>
+          <button class="danger" id="btnClearAll">すべての問題を削除（初期化）</button>
+        </div>
+      </details>
     </div>
   </div>
 </div>
