@@ -404,7 +404,7 @@
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
       <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v21（定石・手筋・死活の1手進む／1手戻すボタン追加）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v22（棋譜並べ手数・前回問題の自動記憶＆再開対応）</div>
     </div>
   </div>
 </div>
@@ -541,6 +541,8 @@ const TSUMEGO_SGF = `(;GM[1]FF[4]SZ[19]GN[死活1：黒先活き（碁経衆妙�
 
 const STORAGE_KEY = 'go_trainer_pwa_data_v1';
 const SETTINGS_KEY = 'go_trainer_pwa_settings_v1';
+const LAST_PROB_KEY = 'go_trainer_pwa_last_prob_v1';
+const KIFU_LAST_KEY = 'go_trainer_pwa_kifu_last_v1';
 
 let state = {
   problems: [], // {id, title, category, sgf, srs:{ef, interval, reps, due, attempts, correct}}
@@ -863,6 +865,7 @@ function startProblem(probId, recordHistory = true, pushBrowserHistory = true) {
     if (state.problemHistory.length > 50) state.problemHistory.shift();
   }
   state.currentProblemId = prob.id;
+  try { localStorage.setItem(LAST_PROB_KEY, prob.id); } catch (e) {}
   state.tree = parseSgfTree(prob.sgf);
   state.boardSize = parseInt((state.tree.props.SZ && state.tree.props.SZ[0]) || '19', 10) || 19;
   state.transform = {
@@ -1424,7 +1427,13 @@ function renderUI() {
   document.getElementById('emptyState').classList.toggle('hidden', hasProbs);
   document.getElementById('studyArea').classList.toggle('hidden', !hasProbs);
   if (hasProbs && !state.currentProblemId) {
-    pickNextProblem();
+    let savedId = null;
+    try { savedId = localStorage.getItem(LAST_PROB_KEY); } catch (e) {}
+    if (savedId && state.problems.some(p => p.id === savedId)) {
+      startProblem(savedId, false, false);
+    } else {
+      pickNextProblem();
+    }
   }
 }
 
@@ -1659,7 +1668,13 @@ document.getElementById('btnCloseSettings').addEventListener('click', () => {
   else modalSettings.classList.remove('open');
 });
 document.getElementById('btnExportJson').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify({ problems: state.problems, settings: state.settings }, null, 2)], { type: 'application/json' });
+  let lastProblemId = null, kifuLast = null;
+  try {
+    lastProblemId = localStorage.getItem(LAST_PROB_KEY);
+    const kr = localStorage.getItem(KIFU_LAST_KEY);
+    if (kr) kifuLast = JSON.parse(kr);
+  } catch (e) {}
+  const blob = new Blob([JSON.stringify({ problems: state.problems, settings: state.settings, lastProblemId, kifuLast }, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'go_trainer_backup.json';
@@ -1673,10 +1688,13 @@ document.getElementById('jsonImportInput').addEventListener('change', async (e) 
     if (Array.isArray(obj.problems)) {
       state.problems = obj.problems;
       if (obj.settings) state.settings = { ...state.settings, ...obj.settings };
+      if (obj.lastProblemId) try { localStorage.setItem(LAST_PROB_KEY, obj.lastProblemId); } catch (er) {}
+      if (obj.kifuLast) try { localStorage.setItem(KIFU_LAST_KEY, JSON.stringify(obj.kifuLast)); } catch (er) {}
       state.currentProblemId = null;
       saveData();
       renderUI();
       renderList();
+      restoreLastKifuProgress();
       alert('バックアップを復元しました。');
     }
   } catch (err) { alert('JSONの読み込みに失敗しました。'); }
@@ -2160,7 +2178,35 @@ function playKifuStudyMove(gx, gy) {
   drawKifuBoard();
 }
 
-function loadKifuGame(idx) {
+function saveKifuProgress() {
+  const k = kifuState.list[kifuState.currentIdx];
+  if (!k || String(k.id).startsWith('user_')) return;
+  try {
+    localStorage.setItem(KIFU_LAST_KEY, JSON.stringify({ id: k.id, step: kifuState.step }));
+  } catch (e) {}
+}
+
+function restoreLastKifuProgress() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(KIFU_LAST_KEY);
+    if (raw) saved = JSON.parse(raw);
+  } catch (e) {}
+  if (saved && saved.id) {
+    const idx = kifuState.list.findIndex(k => k.id === saved.id);
+    if (idx !== -1) {
+      loadKifuGame(idx, false);
+      document.getElementById('kifuSelect').value = idx;
+      if (typeof saved.step === 'number' && saved.step > 0) {
+        setKifuStep(saved.step, false);
+      }
+      return;
+    }
+  }
+  loadKifuGame(0, false);
+}
+
+function loadKifuGame(idx, shouldSave = true) {
   stopKifuAuto();
   clearKifuScore();
   kifuState.currentIdx = idx;
@@ -2188,6 +2234,7 @@ function loadKifuGame(idx) {
   }
   updateKifuBadges();
   drawKifuBoard();
+  if (shouldSave) saveKifuProgress();
 }
 
 function setKifuStatus(msg, cls) {
@@ -2211,7 +2258,7 @@ function updateKifuBadges() {
   }
 }
 
-function setKifuStep(newStep) {
+function setKifuStep(newStep, shouldSave = true) {
   clearKifuScore();
   const maxStep = kifuState.boards.length - 1;
   kifuState.step = Math.max(0, Math.min(maxStep, newStep));
@@ -2222,6 +2269,7 @@ function setKifuStep(newStep) {
   }
   updateKifuBadges();
   drawKifuBoard();
+  if (shouldSave) saveKifuProgress();
 }
 
 function stopKifuAuto() {
@@ -2440,6 +2488,7 @@ document.getElementById('kifuCanvas').addEventListener('pointerdown', (e) => {
   if (hit) kifuState.guessHits++;
   kifuState.step++;
   playStoneSound();
+  saveKifuProgress();
   kifuState.lastGuess = { x: gx, y: gy, hit };
   updateKifuBadges();
   drawKifuBoard();
@@ -2713,7 +2762,7 @@ if ('serviceWorker' in navigator) {
 loadData();
 renderUI();
 populateKifuSelect();
-loadKifuGame(0);
+restoreLastKifuProgress();
 history.replaceState(getAppNavState(), '', '#study');
 </script>
 </body>
