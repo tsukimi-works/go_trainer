@@ -1,4 +1,4 @@
-const CACHE_NAME = 'go-trainer-pwa-v20';
+const CACHE_NAME = 'go-trainer-pwa-v21';
 const ASSETS = [
   './',
   './index.html',

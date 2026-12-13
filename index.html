@@ -253,7 +253,8 @@
 
       <div class="controls" id="studyQuizControls">
         <button class="ok hidden" id="btnConfirmMove">着手確定</button>
-        <button id="btnUndo">1手戻す</button>
+        <button id="btnUndo">&lt; 1手戻す</button>
+        <button id="btnStepForward">1手進む &gt;</button>
         <button id="btnHint">ヒント</button>
         <button id="btnReset">やり直す</button>
         <button id="btnPrev">前の問題</button>
@@ -403,7 +404,7 @@
       <input type="file" id="jsonImportInput" accept=".json">
       <button id="btnForceUpdate">最新バージョンに更新（キャッシュ再読込）</button>
       <button class="danger" id="btnClearAll" style="margin-top:8px;">すべての問題を削除（初期化）</button>
-      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v20（キーボード矢印キー操作対応）</div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;margin-top:4px;">アプリ版数: v21（定石・手筋・死活の1手進む／1手戻すボタン追加）</div>
     </div>
   </div>
 </div>
@@ -1492,16 +1493,50 @@ document.getElementById('btnStudyBranchPlay').addEventListener('click', () => {
     setStudyBranchCursor(state.branchCursor + 1);
   }, speed);
 });
+function stepForwardQuizMove() {
+  if (!state.tree || !state.currentNode || !state.currentNode.children.length) return;
+  const nextNode = state.currentNode.children[0];
+  const m = getNodeMove(nextNode);
+  if (!m) return;
+  const res = playMoveWithCaptures(state.board, m.x, m.y, m.col);
+  if (!res) return;
+  const nb = res.board;
+  playStoneSound(res.captured);
+  const prevMn = state.history[state.history.length - 1].moveNums || Array.from({ length: state.boardSize }, () => Array(state.boardSize).fill(0));
+  const nmn = prevMn.map(r => r.slice());
+  for (let ry = 0; ry < state.boardSize; ry++) for (let rx = 0; rx < state.boardSize; rx++) if (!nb[ry][rx]) nmn[ry][rx] = 0;
+  nmn[m.y][m.x] = state.history.length;
+  state.board = nb;
+  state.currentNode = nextNode;
+  state.pendingMove = null;
+  document.getElementById('btnConfirmMove').classList.add('hidden');
+  state.history.push({ board: cloneBoard(state.board), moveNums: nmn, node: state.currentNode, lastMove: [m.x, m.y] });
+  const cmt = nextNode.props.C && nextNode.props.C[0];
+  if (nextNode.children.length === 0) {
+    state.solved = true;
+    state.freeTurn = m.col === 'B' ? 'W' : 'B';
+    setStatus((cmt || '手順完了です。') + '（「変化研究」で続きを検討できます）', 'ok');
+    const prob = state.problems.find(p => p.id === state.currentProblemId);
+    if (prob) {
+      const s = prob.srs;
+      document.getElementById('iv1').textContent = '1日後';
+      document.getElementById('iv3').textContent = calcNextInterval(s, 3) + '日後';
+      document.getElementById('iv4').textContent = calcNextInterval(s, 4) + '日後';
+      document.getElementById('iv5').textContent = calcNextInterval(s, 5) + '日後';
+      document.getElementById('srsBar').classList.add('show');
+    }
+  } else {
+    const nextMove = getNodeMove(nextNode.children[0]);
+    const turnTxt = nextMove ? (nextMove.col === 'B' ? '黒番' : '白番') : '';
+    setStatus(cmt || (state.history.length - 1) + '手目を表示しました（次: ' + turnTxt + '）。', '');
+  }
+  drawBoard();
+}
+
+document.getElementById('btnStepForward').addEventListener('click', stepForwardQuizMove);
 document.getElementById('btnUndo').addEventListener('click', () => {
   if (state.history.length <= 1) return;
   state.history.pop();
-  if (state.history.length > 1) {
-    const top = state.history[state.history.length - 1];
-    if (top.node.children.length > 0) {
-      const nextMove = getNodeMove(top.node.children[0]);
-      if (nextMove && nextMove.col !== state.userColor && state.history.length > 1) state.history.pop();
-    }
-  }
   const cur = state.history[state.history.length - 1];
   state.board = cloneBoard(cur.board);
   state.currentNode = cur.node;
@@ -1510,7 +1545,7 @@ document.getElementById('btnUndo').addEventListener('click', () => {
   document.getElementById('srsBar').classList.remove('show');
   document.getElementById('btnConfirmMove').classList.add('hidden');
   updateTurnBadge();
-  setStatus('1手戻しました。', '');
+  setStatus('1手戻しました（現在 ' + (state.history.length - 1) + '手目）。', '');
   drawBoard();
 });
 document.getElementById('btnHint').addEventListener('click', () => {
@@ -2662,13 +2697,7 @@ window.addEventListener('keydown', (e) => {
       else if (key === ' ') { e.preventDefault(); document.getElementById('btnStudyBranchPlay').click(); }
     } else {
       if (key === 'ArrowLeft') { e.preventDefault(); document.getElementById('btnUndo').click(); }
-      else if (key === 'ArrowRight') {
-        e.preventDefault();
-        if (!state.solved && state.currentNode && state.currentNode.children.length) {
-          const m = getNodeMove(state.currentNode.children[0]);
-          if (m && m.col === state.userColor) attemptMove(m.x, m.y);
-        }
-      }
+      else if (key === 'ArrowRight') { e.preventDefault(); stepForwardQuizMove(); }
     }
   }
 });
